@@ -1,0 +1,2659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>inSANe 文档/狂气生成工具</title>
+<style>
+/* ============================================================
+   Design tokens — Notion design language (DESIGN-notion.md)
+   ============================================================ */
+:root{
+  --primary:#0075de;
+  --primary-active:#005bab;
+  --secondary:#213183;
+  --on-primary:#ffffff;
+  --canvas:#ffffff;
+  --canvas-soft:#f6f5f4;
+  --surface:#ffffff;
+  --ink:#000000;
+  --ink-secondary:#31302e;
+  --ink-muted:#615d59;
+  --ink-faint:#a39e98;
+  --hairline:#e6e6e6;
+  --accent-sky:#62aef0;
+  --accent-purple:#d6b6f6;
+  --accent-pink:#ff64c8;
+  --accent-orange:#dd5b00;
+  --accent-teal:#2a9d99;
+  --accent-green:#1aae39;
+  --accent-brown:#523410;
+
+  --r-xs:4px; --r-sm:5px; --r-md:8px; --r-lg:12px; --r-xl:16px; --r-full:9999px;
+
+  --s-xxs:4px; --s-xs:8px; --s-sm:12px; --s-md:16px; --s-lg:24px; --s-xl:28px; --s-xxl:32px;
+
+  --shadow-1:
+    rgba(0,0,0,0.01) 0 0.175px 1.041px,
+    rgba(0,0,0,0.02) 0 0.8px 2.925px,
+    rgba(0,0,0,0.027) 0 2.025px 7.847px,
+    rgba(0,0,0,0.04) 0 4px 18px;
+  --shadow-2:
+    rgba(0,0,0,0.01) 0 0.4px 2px,
+    rgba(0,0,0,0.02) 0 1.6px 5.5px,
+    rgba(0,0,0,0.03) 0 4px 14px,
+    rgba(0,0,0,0.04) 0 10px 26px,
+    rgba(0,0,0,0.05) 0 23px 52px;
+
+  /* 中文系统字体优先，日文字体仅作为假名 / 特殊字符兜底 */
+  --ui-font: Inter, -apple-system, system-ui, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+             "Microsoft YaHei", "Noto Sans SC", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo,
+             Helvetica, Arial, sans-serif;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{
+  background:var(--canvas-soft);
+  color:var(--ink);
+  font-family:var(--ui-font);
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  font-feature-settings:"lnum" 1,"locl" 1;
+}
+
+/* ---------- shell ---------- */
+.navbar{
+  position:sticky; top:0; z-index:50;
+  background:var(--canvas);
+  border-bottom:1px solid var(--hairline);
+  padding:var(--s-md) var(--s-lg);
+  display:flex; align-items:center; gap:var(--s-sm);
+}
+.navbar .mark{
+  width:26px;height:26px;border-radius:var(--r-md);
+  background:var(--secondary);
+  display:grid;place-items:center;
+  color:#fff;font-weight:700;font-size:13px;letter-spacing:-0.4px;
+  flex:none;
+}
+.navbar .wordmark{font-size:15px;font-weight:600;letter-spacing:-0.125px}
+.navbar .sep{color:var(--ink-faint);font-size:15px}
+.navbar .sub{font-size:15px;color:var(--ink-muted);font-weight:400}
+.navbar .spacer{flex:1}
+
+.wrap{max-width:1120px;margin:0 auto;padding:var(--s-xxl) var(--s-lg) 96px}
+
+.hero{padding:var(--s-xl) 0 var(--s-lg)}
+.hero h1{
+  margin:0 0 var(--s-sm);
+  font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-1px;
+}
+.hero p{
+  margin:0;max-width:62ch;
+  font-size:16px;line-height:1.5;color:var(--ink-secondary);
+}
+
+/* ---------- section cards ---------- */
+.card{
+  background:var(--surface);
+  border:1px solid var(--hairline);
+  border-radius:var(--r-lg);
+  padding:var(--s-lg);
+  margin-bottom:var(--s-lg);
+}
+.card.elevated{box-shadow:var(--shadow-1)}
+.card > header{display:flex;align-items:center;gap:var(--s-sm);margin-bottom:var(--s-md)}
+.card > header h2{
+  margin:0;font-size:22px;font-weight:700;line-height:1.27;letter-spacing:-0.25px;
+}
+.card > header .count{
+  font-size:12px;font-weight:600;line-height:1.33;letter-spacing:.125px;
+  color:var(--primary);background:var(--canvas-soft);
+  border-radius:var(--r-full);padding:4px 10px;
+}
+.step{
+  width:24px;height:24px;flex:none;border-radius:var(--r-full);
+  background:var(--canvas-soft);color:var(--ink-muted);
+  display:grid;place-items:center;
+  font-size:12px;font-weight:600;
+}
+.hint{font-size:14px;line-height:1.43;color:var(--ink-muted);margin:var(--s-xs) 0 0}
+.hint code{
+  background:var(--canvas-soft);border-radius:var(--r-xs);padding:1px 5px;
+  font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+
+/* ---------- inputs ---------- */
+label.field{display:block;margin-bottom:var(--s-md)}
+label.field > span.lbl{
+  display:block;margin-bottom:var(--s-xxs);
+  font-size:12px;font-weight:600;letter-spacing:.125px;color:var(--ink-secondary);
+}
+input[type=text],input[type=number],select,textarea{
+  width:100%;
+  background:var(--surface);color:var(--ink);
+  font-family:inherit;font-size:15px;line-height:1.33;
+  border:1px solid #dddddd;border-radius:var(--r-xs);
+  padding:6px 8px;
+}
+textarea{line-height:1.6;padding:10px 12px;resize:vertical;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Hiragino Kaku Gothic ProN","Yu Gothic",monospace;
+  font-size:13.5px;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:var(--shadow-1)}
+input[type=color]{
+  width:44px;height:32px;padding:2px;border:1px solid #ddd;border-radius:var(--r-xs);
+  background:var(--surface);cursor:pointer;
+}
+.color-row{display:flex;align-items:center;gap:var(--s-xs)}
+.color-row input[type=text]{width:104px;flex:none;font-family:ui-monospace,Menlo,Consolas,monospace}
+.check{display:flex;align-items:flex-start;gap:var(--s-xs);font-size:15px;cursor:pointer}
+.check input{margin:3px 0 0;accent-color:var(--primary);width:16px;height:16px;flex:none}
+.check .sub{display:block;font-size:13px;color:var(--ink-muted);line-height:1.4}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--s-lg)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--s-lg)}
+
+/* ---------- typography table（正面 / 背面分开设置） ---------- */
+.typo-table{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);
+  gap:var(--s-xs) var(--s-sm);
+  align-items:center;
+}
+.typo-table .typo-h{
+  font-size:12px;font-weight:600;letter-spacing:.125px;color:var(--ink-muted);
+}
+.typo-table .typo-l{
+  font-size:14px;line-height:1.4;color:var(--ink-secondary);white-space:nowrap;
+}
+
+/* ---------- buttons ---------- */
+button{font-family:inherit;cursor:pointer;border:none}
+button:disabled{cursor:not-allowed;opacity:.45}
+.btn-primary{
+  background:var(--primary);color:var(--on-primary);
+  font-size:16px;font-weight:500;line-height:1.5;
+  border-radius:var(--r-full);padding:10px 22px;
+  transition:background .12s,transform .08s;
+}
+.btn-primary:hover:not(:disabled){background:#0069c8}
+.btn-primary:active:not(:disabled){background:var(--primary-active);transform:scale(.97)}
+.btn-secondary{
+  background:var(--surface);color:var(--ink);
+  font-size:16px;font-weight:500;line-height:1.5;
+  border-radius:var(--r-full);padding:10px 22px;
+  box-shadow:var(--shadow-1);
+  transition:transform .08s;
+}
+.btn-secondary:active:not(:disabled){transform:scale(.97)}
+.btn-utility{
+  background:var(--surface);color:var(--ink);
+  border:1px solid var(--hairline);
+  font-size:16px;font-weight:500;line-height:1.5;
+  border-radius:var(--r-md);padding:4px 14px;
+}
+.btn-utility:hover:not(:disabled){background:var(--canvas-soft)}
+.btn-tiny{
+  background:var(--surface);color:var(--ink-secondary);
+  border:1px solid var(--hairline);
+  font-size:12px;font-weight:600;letter-spacing:.125px;
+  border-radius:var(--r-sm);padding:3px 8px;
+}
+.btn-tiny:hover{background:var(--canvas-soft)}
+.btn-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-sm)}
+
+/* ---------- segmented control ---------- */
+.seg{
+  display:inline-flex;background:var(--canvas-soft);
+  border:1px solid var(--hairline);border-radius:var(--r-full);
+  padding:3px;gap:2px;
+}
+.seg button{
+  background:transparent;color:var(--ink-muted);
+  font-size:15px;font-weight:500;line-height:1.33;
+  border-radius:var(--r-full);padding:6px 18px;
+  transition:background .12s,color .12s;
+}
+.seg button[aria-selected="true"]{
+  background:var(--surface);color:var(--ink);
+  box-shadow:var(--shadow-1);
+}
+
+/* ---------- deck groups ---------- */
+.deck-group{margin-bottom:var(--s-lg)}
+.deck-group:last-child{margin-bottom:0}
+.deck-group > h3{
+  margin:0 0 var(--s-sm);
+  font-size:20px;font-weight:600;line-height:1.4;letter-spacing:-0.125px;
+  display:flex;align-items:center;gap:var(--s-xs);
+}
+.deck-group > h3 .n{
+  font-size:12px;font-weight:600;letter-spacing:.125px;color:var(--ink-muted);
+  background:var(--canvas-soft);border-radius:var(--r-full);padding:2px 9px;
+}
+
+/* ---------- output rows ---------- */
+.out-list{display:flex;flex-direction:column;gap:var(--s-xs);margin-bottom:var(--s-md)}
+.out-row{
+  display:flex;align-items:center;gap:var(--s-sm);
+  background:var(--canvas-soft);border-radius:var(--r-md);
+  padding:7px 7px 7px 14px;
+}
+.out-row .t{flex:1;font-size:15px;font-weight:500;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.out-row .c{font-size:14px;color:var(--ink-muted);flex:none}
+
+/* ---------- dropzone ---------- */
+.drop{
+  border:1px dashed #d7d4d0;border-radius:var(--r-xl);
+  background:var(--canvas-soft);
+  padding:var(--s-xxl);text-align:center;
+  transition:border-color .15s,background .15s;
+}
+.drop.over{border-color:var(--primary);background:#eef6fe}
+.drop .icon{font-size:26px;line-height:1;margin-bottom:var(--s-xs)}
+.drop .t{font-size:16px;font-weight:500}
+.drop .s{font-size:14px;color:var(--ink-muted);margin-top:2px}
+.drop .btn-row{justify-content:center;margin-top:var(--s-md)}
+
+/* ---------- preview ---------- */
+.pv-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+  gap:var(--s-md);
+}
+.pv{
+  background:var(--canvas-soft);
+  border:1px solid var(--hairline);
+  border-radius:var(--r-lg);
+  padding:10px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.pv .frame{
+  position:relative;border-radius:var(--r-md);overflow:hidden;
+  background:#fff;box-shadow:var(--shadow-1);cursor:pointer;aspect-ratio:2/3;
+}
+.pv .frame img{display:block;width:100%;height:100%;object-fit:cover}
+.pv .face{
+  position:absolute;left:6px;top:6px;
+  font-size:11px;font-weight:600;letter-spacing:.2px;
+  background:rgba(255,255,255,.92);color:var(--ink-secondary);
+  border-radius:var(--r-full);padding:2px 8px;
+  box-shadow:0 1px 3px rgba(0,0,0,.12);
+}
+.pv .badges{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.badge{
+  font-size:10px;font-weight:600;letter-spacing:.2px;
+  border-radius:var(--r-full);padding:2px 7px;color:#fff;
+}
+.badge.shrink{background:var(--accent-teal)}
+.badge.over{background:var(--accent-orange)}
+.pv .nm{
+  font-size:12px;line-height:1.33;color:var(--ink-secondary);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pv .dl{display:flex;gap:4px}
+.pv .dl a{
+  flex:1;text-align:center;text-decoration:none;
+  font-size:11px;font-weight:600;color:var(--ink-muted);
+  border:1px solid var(--hairline);border-radius:var(--r-sm);
+  background:var(--surface);padding:2px 0;
+}
+.pv .dl a:hover{background:var(--canvas-soft);color:var(--ink)}
+
+/* ---------- messages ---------- */
+.msg{
+  display:flex;gap:var(--s-xs);align-items:flex-start;
+  font-size:15px;line-height:1.5;
+  padding:10px 12px;border-radius:var(--r-md);
+  border:1px solid var(--hairline);background:var(--canvas-soft);
+  margin-bottom:var(--s-xs);
+}
+.msg .dot{width:8px;height:8px;border-radius:var(--r-full);margin-top:7px;flex:none}
+.msg.error .dot{background:var(--accent-orange)}
+.msg.warn  .dot{background:var(--accent-purple)}
+.msg.info  .dot{background:var(--accent-sky)}
+.msg.ok    .dot{background:var(--accent-green)}
+.msg .body{flex:1}
+.msg .k{font-weight:600;margin-right:6px}
+
+/* ---------- progress ---------- */
+.progress{margin-top:var(--s-md);display:none}
+.progress.on{display:block}
+.progress .bar{height:6px;background:var(--canvas-soft);border-radius:var(--r-full);overflow:hidden}
+.progress .bar i{display:block;height:100%;width:0;background:var(--primary);transition:width .12s}
+.progress .txt{font-size:14px;color:var(--ink-muted);margin-top:6px}
+
+/* ---------- empty state ---------- */
+.empty{
+  background:var(--canvas-soft);border-radius:var(--r-xl);
+  padding:var(--s-xxl);text-align:center;
+  font-size:16px;color:var(--ink-muted);
+}
+
+/* ---------- output ---------- */
+.out-note{
+  background:var(--canvas-soft);border-radius:var(--r-md);
+  padding:var(--s-sm) var(--s-md);
+  font-size:14px;line-height:1.43;color:var(--ink-secondary);
+  margin-top:var(--s-md);
+}
+.out-note .fl{display:flex;gap:var(--s-xs);flex-wrap:wrap;margin-top:6px}
+.tag{
+  font-size:12px;font-weight:600;letter-spacing:.125px;
+  background:var(--surface);border:1px solid var(--hairline);
+  border-radius:var(--r-full);padding:2px 9px;color:var(--ink-muted);
+  font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+
+/* ---------- print layout ---------- */
+.print-controls{display:flex;flex-wrap:wrap;gap:var(--s-md);align-items:flex-end;margin-bottom:var(--s-md)}
+.print-controls label.field{margin-bottom:0;min-width:160px}
+.pv-paper{
+  background:#fff;border:1px solid var(--hairline);border-radius:var(--r-md);
+  box-shadow:var(--shadow-2);overflow:hidden;
+  max-width:100%;margin-top:var(--s-md);
+}
+.pv-paper img{display:block;width:100%;height:auto}
+.paper-note{font-size:13px;color:var(--ink-muted);margin-top:var(--s-xs);padding:0 2px}
+
+/* ---------- footer ---------- */
+.foot{
+  background:var(--canvas-soft);border-top:1px solid var(--hairline);
+  padding:var(--s-xxl) var(--s-lg);
+  font-size:14px;line-height:1.43;color:var(--ink-secondary);
+}
+.foot .inner{max-width:1120px;margin:0 auto}
+
+@media (max-width:840px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .hero h1{font-size:32px;letter-spacing:-.75px}
+  .wrap{padding:var(--s-lg) var(--s-md) 72px}
+}
+@media (max-width:640px){
+  .typo-table{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .typo-table .typo-h{display:none}
+  .typo-table .typo-l{grid-column:1 / -1;padding-top:var(--s-xs)}
+}
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="mark">HO</div>
+  <span class="wordmark">inSANe文档/狂气生成</span>
+  <span class="sep">/</span>
+  <span class="sub">CCFOLIA・烏冬 双平台支持</span>
+  <span class="spacer"></span>
+  <button class="btn-utility" id="btnSample">载入示例</button>
+</nav>
+
+<div class="wrap">
+
+  <div class="hero">
+    <h1>直接作成Handout。</h1>
+    <p id="heroLead"></p>
+  </div>
+
+  <!-- ============ 1. 输入 ============ -->
+  <section class="card">
+    <header>
+      <div class="step">1</div><h2>输入</h2>
+      <span class="spacer" style="flex:1"></span>
+      <div class="seg" id="segMode" role="tablist">
+        <button type="button" role="tab" data-mode="ho" aria-selected="true">文档卡</button>
+        <button type="button" role="tab" data-mode="madness" aria-selected="false">狂气卡</button>
+      </div>
+    </header>
+
+    <div class="drop" id="drop">
+      <div class="icon">📄</div>
+      <div class="t" id="dropTitle"></div>
+      <div class="s" id="dropSub"></div>
+      <div class="btn-row">
+        <button class="btn-secondary" id="btnPick">选择文件</button>
+        <input type="file" id="file" hidden>
+      </div>
+    </div>
+
+    <div style="margin-top:var(--s-lg)">
+      <label class="field" style="margin-bottom:0">
+        <span class="lbl" id="srcLabel"></span>
+        <textarea id="src" rows="14" spellcheck="false"></textarea>
+      </label>
+      <p class="hint" id="srcHint"></p>
+    </div>
+  </section>
+
+  <!-- ============ 2. 设置 ============ -->
+  <section class="card">
+    <header><div class="step">2</div><h2>设置</h2></header>
+
+    <div class="grid2">
+      <label class="field" id="deckField">
+        <span class="lbl">文档卡牌名称</span>
+        <input type="text" id="deckName" value="文档卡牌">
+        <span class="hint" style="display:block" id="deckHint"></span>
+      </label>
+
+      <div class="field">
+        <span class="lbl">配色</span>
+        <div class="color-row" style="margin-bottom:8px">
+          <input type="color" id="bgPick" value="#FFFFFF">
+          <input type="text" id="bgHex" value="#FFFFFF">
+          <span class="hint" style="margin:0">背景色 bg</span>
+        </div>
+        <div class="color-row">
+          <input type="color" id="fgPick" value="#000000">
+          <input type="text" id="fgHex" value="#000000">
+          <span class="hint" style="margin:0">边框・文字色 fg</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <label class="field">
+        <span class="lbl">正文字体（黑体系）</span>
+        <select id="fontBody"></select>
+      </label>
+      <div>
+        <label class="field" id="fontHeadField">
+          <span class="lbl">标题字体（黑体系）</span>
+          <select id="fontHead"></select>
+        </label>
+        <label class="field" id="fontScriptField" hidden>
+          <span class="lbl">INSANE 字体（手写体）</span>
+          <select id="fontScript"></select>
+          <span class="hint" style="display:block">背面中央的大号 INSANE 所用字体。无法连接 Google Fonts 时使用系统手写体。</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- ===== HO 卡专用：字号 / 行距（正面・背面分开） ===== -->
+    <div id="hoSizeFields">
+      <div class="grid3">
+        <label class="field">
+          <span class="lbl">自动调整：起始字号（指标值）</span>
+          <input type="number" id="sizeMax" value="12" min="6" max="20" step="1">
+        </label>
+        <label class="field">
+          <span class="lbl">自动调整：最小字号（指标值）</span>
+          <input type="number" id="sizeMin" value="9" min="6" max="20" step="1">
+        </label>
+        <div class="field">
+          <span class="lbl">背面反色</span>
+          <label class="check">
+            <input type="checkbox" id="invert" checked>
+            <span>用 fg 填充背面的外边带与标题带
+              <span class="sub">还原官方 handout 的观感。正文框内始终为 bg 底 + fg 文字。</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="lbl">正文排版（正面 文档 / 背面 秘密 分别设置）</span>
+        <div class="typo-table">
+          <span class="typo-h"></span>
+          <span class="typo-h">字号</span>
+          <span class="typo-h">行距（倍率）</span>
+
+          <span class="typo-l">正面（文档）</span>
+          <select id="pubSize"></select>
+          <input type="number" id="pubLh" value="1.41" min="1" max="3" step="0.05">
+
+          <span class="typo-l">背面（秘密）</span>
+          <select id="secSize"></select>
+          <input type="number" id="secLh" value="1.41" min="1" max="3" step="0.05">
+        </div>
+        <p class="hint" style="margin-top:var(--s-xs)">
+          字号选「自动」时，会在上面的起始字号与最小字号之间自动缩小以放入框内；选具体数值时固定使用该字号（放不下时只报警告）。
+          行距为字号的倍率，<code>1.41</code> 为默认值。
+        </p>
+      </div>
+
+      <div class="field">
+        <span class="lbl">正文与上框线的距离（正面 文档 / 背面 秘密 分别设置）</span>
+        <div class="typo-table">
+          <span class="typo-h"></span>
+          <span class="typo-h">距离（px）</span>
+          <span class="typo-h"></span>
+
+          <span class="typo-l">正面（文档）</span>
+          <input type="number" id="pubTopPad" value="20" min="0" max="600" step="4">
+          <span></span>
+
+          <span class="typo-l">背面（秘密）</span>
+          <input type="number" id="secTopPad" value="20" min="0" max="600" step="4">
+          <span></span>
+        </div>
+        <p class="hint" style="margin-top:var(--s-xs)">
+          在原尺寸（1082×1623）下的像素值。数值越大，正文起始位置越靠下，可排区域相应变短。
+          <code>20</code> 为默认位置（距框内上沿 20px）。
+        </p>
+      </div>
+    </div>
+
+    <div class="field" id="madSizeNote" hidden>
+      <span class="lbl">字号</span>
+      <p class="hint" style="margin:0">狂气卡使用专用布局，名称・触发・效果的字号会根据框自动调整。卡牌四角为圆角，圆角外侧透明。</p>
+    </div>
+
+    <div class="btn-row" style="margin-top:var(--s-xs)">
+      <button class="btn-primary" id="btnGen">生成卡牌</button>
+      <span class="hint" style="margin:0" id="genHint">根据输入和上述设置绘制卡牌图像。</span>
+    </div>
+
+    <div class="progress" id="prog">
+      <div class="bar"><i id="progBar"></i></div>
+      <div class="txt" id="progTxt"></div>
+    </div>
+  </section>
+
+  <!-- ============ 3. 预览 ============ -->
+  <section class="card">
+    <header>
+      <div class="step">3</div><h2>预览</h2>
+      <span class="count" id="pvCount" hidden></span>
+    </header>
+    <p class="hint" style="margin:0 0 var(--s-md)" id="pvHint"></p>
+    <div id="pvEmpty" class="empty">还没有卡牌。请输入文本后点击「生成卡牌」。</div>
+    <div id="pvGrid"></div>
+  </section>
+
+  <!-- ============ 4. 警告 ============ -->
+  <section class="card">
+    <header><div class="step">4</div><h2>错误与警告</h2><span class="count" id="msgCount" hidden></span></header>
+    <div id="msgs"></div>
+    <div id="msgEmpty" class="empty">目前还没有内容。</div>
+  </section>
+
+  <!-- ============ 5. 输出 ============ -->
+  <section class="card elevated">
+    <header><div class="step">5</div><h2>输出</h2></header>
+    <div id="outArea"></div>
+    <div class="out-note">
+      <span id="outNoteText"></span>
+      <div class="fl">
+        <span class="tag">data.xml</span>
+        <span class="tag">__data.json</span>
+        <span class="tag">.token</span>
+        <span class="tag">{sha256}.png × N</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 6. 打印排版 ============ -->
+  <section class="card" id="printCard" hidden>
+    <header>
+      <div class="step">6</div><h2>打印排版（A4 / A3）</h2>
+      <span class="count" id="paperCount" hidden></span>
+    </header>
+    <p class="hint" style="margin:0 0 var(--s-md)">
+      将当前所有卡牌按真实打印尺寸排版到纸面上，导出为 PNG 或 PDF。
+      每张卡牌的正面与背面连续排列，便于双面打印后对齐裁切。
+    </p>
+
+    <div class="print-controls">
+      <label class="field">
+        <span class="lbl">纸张</span>
+        <select id="paperSize">
+          <option value="a4">A4（210×297mm）</option>
+          <option value="a3">A3（297×420mm）</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="lbl">方向</span>
+        <select id="paperOrient">
+          <option value="portrait">纵向</option>
+          <option value="landscape">横向</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="lbl">卡牌宽（mm）</span>
+        <input type="number" id="cardW" value="63" min="20" max="200" step="1">
+      </label>
+      <label class="field">
+        <span class="lbl">页边距（mm）</span>
+        <input type="number" id="paperMargin" value="10" min="0" max="40" step="1">
+      </label>
+      <label class="field">
+        <span class="lbl">卡间距（mm）</span>
+        <input type="number" id="cardGap" value="3" min="0" max="20" step="1">
+      </label>
+      <label class="field">
+        <span class="lbl">裁切标</span>
+        <select id="cropMark">
+          <option value="1">显示</option>
+          <option value="0">不显示</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="btn-row" style="margin-bottom:var(--s-md)">
+      <button class="btn-primary" id="btnPaper">生成排版预览</button>
+      <button class="btn-secondary" id="btnPaperPng" disabled>下载全部页 PNG（zip）</button>
+      <button class="btn-secondary" id="btnPaperPdf" disabled>下载 PDF</button>
+    </div>
+
+    <div id="paperEmpty" class="empty">生成卡牌后，可在这里排版打印。</div>
+    <div id="paperPrev"></div>
+  </section>
+
+</div>
+
+<div class="foot"><div class="inner">
+  所有处理都在本页面内完成（获取 Google Fonts 除外）。设置会在离开页面后丢失。<br>
+  未使用官方设计・标志・字体。布局均由 Canvas 自行绘制。
+</div></div>
+
+<script>
+"use strict";
+/* ================================================================
+   0. 常量
+   ================================================================ */
+const CW = 1082, CH = 1623;                 // 卡牌原尺寸 2:3
+
+// 共通框
+const BORDER      = {x0:0,  y0:0,   x1:1081, y1:1622, lw:3};
+const FRAME_OUT   = {x0:26, y0:152, x1:1055, y1:1584, lw:5};
+const FRAME_IN    = {x0:44, y0:170, x1:1036, y1:1566, lw:2};
+
+const TITLE_BOX   = {y0:50,  y1:126};       // "Handout"
+const ROW1        = {y0:171, y1:334};       // 名称行 / 标题带
+const RULE1_Y     = 336;                    // ROW1 下的横线
+const SHOCK_ROW   = {y0:339, y1:452};       // 震惊行（secret）
+const RULE2_Y     = 452;                    // 震惊行下的横线
+const COL_X       = 277;                    // 标签 / 值的竖线
+const BODY_LEFT   = 70, BODY_RIGHT = 1010;  // 版面宽 940px
+const BODY_BOTTOM = 1563;
+const BODY_TOP_PUBLIC = 345;                // 1224px 框内侧
+const BODY_TOP_SECRET = 458;                // 1111px 框内侧
+const RULE_LW     = 3;
+
+const MAD = {
+  radius:   56,
+  padX:     96,
+  labelY:   118,
+  topRuleY: 172,
+  zoneTop:  248,
+  zoneBottom: 1360,
+  footRuleY: 1424,
+  footY1:   1482,
+  footY2:   1540,
+  namePx:   76,
+  nameH:    98,
+  metaGap:  10,
+  metaPx:   26,
+  metaH:    34,
+  groupGap: 66,
+  secGap:   58,
+  secLabelPx:  24,
+  secLabelH:   30,
+  secLabelGap: 28,
+};
+const MAD_TRIG_LR  = 1.65;
+const MAD_BODY_LR  = 1.75;
+const MAD_BODY_PX  = [48, 44, 40, 36, 32, 29, 26];
+const MAD_TRIG_PX  = [40, 36, 33, 30];
+const MAD_FOOT     = ['狂气不能', '由自己主动公开'];
+
+const LINE_RATIO  = 1.41;
+const SIZE_PX = {12:70, 11:64, 10:58, 9:52};
+const pxOf = v => SIZE_PX[v] || Math.max(8, Math.round(v * 70 / 12));
+
+const HEAD_NG = new Set(Array.from("、。，．）］｝」』】〕〉》!?！？ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ・：；"));
+const TAIL_NG = new Set(Array.from("（［｛「『【〔〈《"));
+const LATIN   = /[A-Za-z0-9]/;
+const LATIN_W = /[A-Za-z0-9._'’\-]/;
+
+const SYS_GOTHIC =
+  '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft YaHei UI", ' +
+  '"Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", ' +
+  '"Hiragino Kaku Gothic ProN", "Yu Gothic", YuGothic, "Noto Sans JP", Meiryo, ' +
+  'sans-serif';
+
+const SYS_MINCHO =
+  '"Songti SC", "STSong", "STZhongsong", "NSimSun", "SimSun", ' +
+  '"Noto Serif SC", "Source Han Serif SC", ' +
+  '"Hiragino Mincho ProN", "Yu Mincho", YuMincho, "Noto Serif JP", serif';
+
+const GF_BODY = [
+  {v:'sys',  label:'系统（黑体）',                 stack:SYS_GOTHIC, google:false},
+  {v:'nssc', label:'Noto Sans SC（简体中文）',      stack:'"Noto Sans SC", ' + SYS_GOTHIC, google:true},
+  {v:'nsjp', label:'Noto Sans JP（日文）',         stack:'"Noto Sans JP", ' + SYS_GOTHIC, google:true},
+  {v:'zkgn', label:'Zen Kaku Gothic New（日文）',  stack:'"Zen Kaku Gothic New", ' + SYS_GOTHIC, google:true},
+  {v:'mp1p', label:'M PLUS 1p（日文）',            stack:'"M PLUS 1p", ' + SYS_GOTHIC, google:true},
+];
+const GF_HEAD = [
+  {v:'sys',  label:'系统（黑体）',                 stack:SYS_GOTHIC, google:false},
+  {v:'nrsc', label:'Noto Serif SC（简体中文）',     stack:'"Noto Serif SC", ' + SYS_MINCHO, google:true},
+  {v:'nrjp', label:'Noto Serif JP（日文）',        stack:'"Noto Serif JP", ' + SYS_MINCHO, google:true},
+  {v:'zom',  label:'Zen Old Mincho（日文）',       stack:'"Zen Old Mincho", ' + SYS_MINCHO, google:true},
+  {v:'shpm', label:'Shippori Mincho（日文）',      stack:'"Shippori Mincho", ' + SYS_MINCHO, google:true},
+];
+const SYS_SCRIPT = '"Segoe Script", "Brush Script MT", "Apple Chancery", cursive';
+const GF_SCRIPT = [
+  {v:'gv',   label:'Great Vibes',            stack:'"Great Vibes", ' + SYS_SCRIPT,   google:true},
+  {v:'pin',  label:'Pinyon Script',          stack:'"Pinyon Script", ' + SYS_SCRIPT, google:true},
+  {v:'ital', label:'Italianno',              stack:'"Italianno", ' + SYS_SCRIPT,     google:true},
+  {v:'par',  label:'Parisienne',             stack:'"Parisienne", ' + SYS_SCRIPT,    google:true},
+  {v:'sys',  label:'系统（手写体）',          stack:SYS_SCRIPT, google:false},
+];
+const GF_URL = 'https://fonts.googleapis.com/css2'
+  + '?family=Noto+Sans+SC:wght@400;500;700'
+  + '&family=Noto+Serif+SC:wght@400;500;700'
+  + '&family=Noto+Sans+JP:wght@400;500;700'
+  + '&family=Noto+Serif+JP:wght@400;500;700'
+  + '&family=Zen+Kaku+Gothic+New:wght@400;500;700'
+  + '&family=Zen+Old+Mincho:wght@400;700'
+  + '&family=Shippori+Mincho:wght@400;700'
+  + '&family=M+PLUS+1p:wght@400;500;700'
+  + '&family=Great+Vibes'
+  + '&family=Pinyon+Script'
+  + '&family=Italianno'
+  + '&family=Parisienne'
+  + '&display=swap';
+
+const SAMPLE = `[文档] PC①
+你想吃布丁。
+你的【使命】是吃掉布丁。
+
+[秘密] 秘密 / 无
+你是布丁怪物。
+你的【真正的使命】是把世界上所有布丁都据为己有。
+
+[文档] 布丁
+prize。Q弹滑嫩，淋着焦糖。
+
+[秘密] 秘密 / 全员
+其实布丁是有意识的，每次被吃都会发出惨叫。
+
+[文档] 布丁守卫
+守护布丁的骑士
+`;
+
+const SAMPLE_MAD = [
+  '名称/触发/效果/类别/种类',
+  '布丁中毒/自己看到布丁。/你满脑子只有布丁。在该 session 期间，若你未出现在布丁登场的场景中，则在轮次结束时自己的【理智值】减少 1 点。/甜味的诱惑/基本狂气',
+  '焦糖之暗/自己受到伤害。/舌头上蔓延开苦味。选择自己以外的所有 PC 为目标。目标从知觉领域随机选择 1 个特长，进行恐怖判定。/甜味的诱惑/基本狂气',
+  '独占欲/自己以外的人获得物品或 prize。/那个布丁是我的。夺取原因人物持有的 1 个物品或 prize，并对原因人物造成 1 点伤害。/甜味的诱惑/基本狂气',
+  'Q弹/立即。/你的身体开始微微颤抖。在该 session 期间，你每次判定失败时，自己的【生命力】减少 1 点。/器皿的裂痕/基本狂气',
+  '汤匙的记忆/自己的【理智值】减少。/银汤匙冰冷。在该 session 期间，将触发判定所使用的特长视为【恐惧心】。/器皿的裂痕/基本狂气',
+  '奖励/自己的判定成功。/努力的自己值得布丁。恢复自己 1 点【生命力】，并使自己的【理智值】减少 1 点。/世界狂气/其实很可怕的现代日本',
+  '保质期/自己的恐怖判定失败。/没有时间了。真的没有了。在该 session 期间，轮次结束时进行《忍耐》判定。失败时，自己的【理智值】减少 1 点。/世界狂气/其实很可怕的现代日本',
+].join('\n') + '\n';
+
+const PLACEHOLDER_HO = [
+  '[文档] PC①',
+  '你想吃布丁。',
+  '你的【使命】是吃掉布丁。',
+  '',
+  '[秘密] 秘密 / 无',
+  '你是布丁怪物。',
+  '',
+  '[文档] 布丁',
+  'prize。Q弹滑嫩，淋着焦糖。',
+].join('\n');
+
+const PLACEHOLDER_MAD = [
+  '名称/触发/效果/类别/种类',
+  '是敌是友/自己受到伤害。/除了同伴以外全是敌人。……/流血的气息/基本狂气',
+  '疏离感/立即。/产生一种大家都讨厌你的妄想。……/流血的气息/基本狂气',
+].join('\n');
+
+/* ================================================================
+   1. 小工具
+   ================================================================ */
+const $ = s => document.querySelector(s);
+const enc = new TextEncoder();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function xmlEsc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                  .replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function hex(buf){
+  const b = new Uint8Array(buf); let s = '';
+  for (let i=0;i<b.length;i++) s += b[i].toString(16).padStart(2,'0');
+  return s;
+}
+async function sha256hex(bytes){
+  return hex(await crypto.subtle.digest('SHA-256', bytes));
+}
+function normHex(v, fallback){
+  let s = String(v||'').trim();
+  if (!s.startsWith('#')) s = '#' + s;
+  if (/^#[0-9a-fA-F]{3}$/.test(s))
+    s = '#' + s[1]+s[1] + s[2]+s[2] + s[3]+s[3];
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s.toUpperCase() : fallback;
+}
+function safeFileName(s){
+  return String(s||'').replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'_')
+                      .replace(/[. ]+$/,'')
+                      .trim() || '文档卡牌';
+}
+function stamp(){
+  const d = new Date(), p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+/* ================================================================
+   2. 解析器（HO 卡）
+   ================================================================ */
+function parseSource(raw){
+  const msgs = [];
+  let text = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+
+  if (text.includes('\uFFFD')){
+    msgs.push({level:'warn', k:'字符编码',
+      msg:'解码结果包含替换字符（U+FFFD）。请将文件重新以 UTF-8 保存。'});
+  }
+
+  const lines = text.split('\n');
+  const blocks = [];
+  let cur = null;
+  for (let i=0;i<lines.length;i++){
+    const line = lines[i];
+    let m;
+    if ((m = /^\[文档\][ \t]*(.*)$/.exec(line))){
+      cur = {kind:'public', arg:m[1].trim(), body:[], ln:i+1};
+      blocks.push(cur);
+    } else if ((m = /^\[秘密\][ \t]*(.*)$/.exec(line))){
+      cur = {kind:'secret', arg:m[1].trim(), body:[], ln:i+1};
+      blocks.push(cur);
+    } else if (cur){
+      cur.body.push(line);
+    }
+  }
+
+  const bodyOf = b => {
+    const a = b.body.slice();
+    while (a.length && a[0].trim() === '') a.shift();
+    while (a.length && a[a.length-1].trim() === '') a.pop();
+    return a.join('\n');
+  };
+
+  const cards = [];
+  for (let i=0;i<blocks.length;i++){
+    const b = blocks[i];
+    if (b.kind === 'secret'){
+      msgs.push({level:'error', k:`第 ${b.ln} 行`,
+        msg:'没有 [文档] 的 [秘密]。已忽略该块。'});
+      continue;
+    }
+    let sec = null;
+    if (blocks[i+1] && blocks[i+1].kind === 'secret'){ sec = blocks[i+1]; i++; }
+
+    if (!b.arg){
+      msgs.push({level:'error', k:`第 ${b.ln} 行`,
+        msg:'[文档] 的对象名为空。已丢弃该卡牌。'});
+      continue;
+    }
+
+    let heading = '秘密', shock = '无';
+    if (sec && sec.arg){
+      const p = sec.arg.indexOf('/');
+      if (p < 0){
+        heading = sec.arg.trim() || '秘密';
+      } else {
+        heading = sec.arg.slice(0, p).trim() || '秘密';
+        shock   = sec.arg.slice(p+1).trim() || '无';
+      }
+    }
+
+    cards.push({
+      name: b.arg,
+      publicBody: bodyOf(b),
+      secret: sec ? {heading, shock, body: bodyOf(sec)} : null,
+    });
+  }
+
+  if (!cards.length){
+    msgs.push({level:'error', k:'输入',
+      msg:'有效卡牌为 0 张。请至少写一个以 [文档] 开头的块。'});
+  }
+  return {cards, msgs};
+}
+
+/* ================================================================
+   2b. 狂气卡解析器（「/」分隔，兼容制表符）
+   ================================================================ */
+const COLS = ['名称','触发','效果','类别','种类'];
+const COL_ALIAS = {
+  '名称': ['名称','名前'],
+  '触发': ['触发','トリガー'],
+  '效果': ['效果','効果'],
+  '类别': ['类别','カテゴリ'],
+  '种类': ['种类','種類'],
+};
+
+function splitRow(line){
+  let sep = '/';
+  if (line.includes('\t')) sep = '\t';
+  else if (!line.includes('/') && line.includes('／')) sep = '／';
+  return {cells: line.split(sep).map(s => s.trim()), sep};
+}
+
+function parseMadnessList(raw){
+  const msgs = [];
+  let text = String(raw).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+
+  if (text.includes('\uFFFD')){
+    msgs.push({level:'warn', k:'字符编码',
+      msg:'解码结果包含替换字符（U+FFFD）。请将文件重新以 UTF-8 保存。'});
+  }
+
+  const lines = text.split('\n');
+  const first = lines.findIndex(l => l.trim() !== '');
+  if (first < 0){
+    msgs.push({level:'error', k:'输入', msg:'文本为空。'});
+    return {decks:[], msgs};
+  }
+
+  const headerInfo = splitRow(lines[first]);
+  const header = headerInfo.cells;
+  const idx = {};
+  for (const c of COLS){
+    idx[c] = -1;
+    for (const a of COL_ALIAS[c]){
+      const p = header.indexOf(a);
+      if (p >= 0){ idx[c] = p; break; }
+    }
+  }
+
+  if (idx['名称'] < 0 || idx['效果'] < 0){
+    msgs.push({level:'error', k:'表头',
+      msg:`第 ${first+1} 行需要表头行。找不到「名称」和「效果」列（读取到的表头：${header.join(' / ') || '无'}）。请用「/」分隔各列。`});
+    return {decks:[], msgs};
+  }
+  for (const c of ['触发','类别','种类']){
+    if (idx[c] < 0) msgs.push({level:'info', k:'表头', msg:`没有「${c}」列，该项将视为空。`});
+  }
+
+  const order = [], byKind = new Map();
+  let skipped = 0, misaligned = 0, emptyEffect = 0;
+
+  for (let i = first + 1; i < lines.length; i++){
+    const line = lines[i];
+    if (line.trim() === '') continue;
+
+    const rowInfo = splitRow(line);
+    let cells = rowInfo.cells;
+    const sep = rowInfo.sep;
+
+    if (cells.length > header.length){
+      const ei = idx['效果'];
+      const extra = cells.length - header.length;
+      const tailCols = header.length - ei - 1;
+      cells = cells.slice(0, ei)
+        .concat([cells.slice(ei, ei + extra + 1).join(sep)])
+        .concat(cells.slice(ei + extra + 1));
+
+      if (tailCols > 0){
+        misaligned++;
+        if (misaligned <= 5){
+          msgs.push({level:'warn', k:`第 ${i+1} 行`,
+            msg:`检测到 ${extra} 个多余的分隔符，已合并回「效果」列。若这是列错位，请检查该行。`});
+        }
+      }
+    }
+    while (cells.length < header.length) cells.push('');
+
+    const get = key => (idx[key] >= 0 ? (cells[idx[key]] || '').trim() : '');
+
+    const name = get('名称');
+    if (!name){
+      skipped++;
+      if (skipped <= 5){
+        msgs.push({level:'error', k:`第 ${i+1} 行`, msg:'「名称」为空，已丢弃该行。'});
+      }
+      continue;
+    }
+    const effect = get('效果');
+    if (!effect){
+      emptyEffect++;
+      if (emptyEffect <= 5){
+        msgs.push({level:'warn', k:`第 ${i+1} 行`, msg:`「${name}」的「效果」为空，卡面将只有名称与触发。`});
+      }
+    }
+    const kind = get('种类') || '狂气';
+    if (!byKind.has(kind)){ byKind.set(kind, []); order.push(kind); }
+    byKind.get(kind).push({
+      name, kind,
+      trigger:  get('触发'),
+      effect,
+      category: get('类别'),
+    });
+  }
+  if (skipped > 5){
+    msgs.push({level:'error', k:'输入', msg:`另有 ${skipped - 5} 行因「名称」为空被丢弃。`});
+  }
+  if (misaligned > 5){
+    msgs.push({level:'warn', k:'输入', msg:`另有 ${misaligned - 5} 行含多余分隔符，已合并回「效果」列。`});
+  }
+  if (emptyEffect > 5){
+    msgs.push({level:'warn', k:'输入', msg:`另有 ${emptyEffect - 5} 行的「效果」为空。`});
+  }
+
+  const decks = order.map(kind => ({name: kind, rows: byKind.get(kind)}));
+  if (!decks.length){
+    msgs.push({level:'error', k:'输入', msg:'有效狂气卡为 0 张。请在表头行下方写数据行。'});
+  }
+  return {decks, msgs};
+}
+
+/* ================================================================
+   3. 文字排版（折行・禁则）
+   ================================================================ */
+const _wCache = new Map();
+function charW(ctx, ch, key){
+  const k = key + '\u0000' + ch;
+  let w = _wCache.get(k);
+  if (w === undefined){ w = ctx.measureText(ch).width; _wCache.set(k, w); }
+  return w;
+}
+function fontKey(px, stack, weight){
+  return `${weight || 400}|${px}px|${stack}`;
+}
+function layoutText(ctx, text, maxWidth, key){
+  const out = [];
+  for (const para of String(text).split('\n')){
+    if (para === ''){ out.push(''); continue; }
+    const ch = Array.from(para);
+    let i = 0;
+    while (i < ch.length){
+      let w = 0, j = i;
+      while (j < ch.length){
+        const cw = charW(ctx, ch[j], key);
+        if (j > i && w + cw > maxWidth) break;
+        w += cw; j++;
+      }
+      if (j >= ch.length){ out.push(ch.slice(i).join('')); break; }
+
+      let guard = 0;
+      while (guard++ < 8 && j > i + 1 && (HEAD_NG.has(ch[j]) || TAIL_NG.has(ch[j-1]))) j--;
+
+      if (LATIN.test(ch[j] || '') && LATIN_W.test(ch[j-1] || '')){
+        let k = j;
+        while (k > i && LATIN_W.test(ch[k-1])) k--;
+        if (k > i) j = k;
+      }
+      out.push(ch.slice(i, j).join(''));
+      i = j;
+    }
+  }
+  return out;
+}
+
+/* ================================================================
+   4. 卡牌绘制
+   ================================================================ */
+function strokeBox(ctx, b, color){
+  const h = b.lw / 2;
+  ctx.strokeStyle = color; ctx.lineWidth = b.lw;
+  ctx.strokeRect(b.x0 + h, b.y0 + h, (b.x1-b.x0) - b.lw, (b.y1-b.y0) - b.lw);
+}
+function hRule(ctx, y, color){
+  ctx.strokeStyle = color; ctx.lineWidth = RULE_LW;
+  ctx.beginPath(); ctx.moveTo(FRAME_IN.x0, y + .5); ctx.lineTo(FRAME_IN.x1, y + .5); ctx.stroke();
+}
+function vRule(ctx, x, y0, y1, color){
+  ctx.strokeStyle = color; ctx.lineWidth = RULE_LW;
+  ctx.beginPath(); ctx.moveTo(x + .5, y0); ctx.lineTo(x + .5, y1); ctx.stroke();
+}
+function fitText(ctx, text, maxWidth, basePx, stack, weight){
+  let px = basePx, shrunk = false;
+  for (;;){
+    ctx.font = `${weight} ${px}px ${stack}`;
+    if (ctx.measureText(text).width <= maxWidth || px <= Math.round(basePx*0.5)) break;
+    px -= 2; shrunk = true;
+  }
+  return {px, shrunk};
+}
+
+function drawFrame(ctx, o, inverted){
+  const {bg, fg} = o;
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,CW,CH);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  if (inverted){
+    ctx.fillStyle = fg; ctx.fillRect(0,0,CW,CH);
+    ctx.fillStyle = bg;
+    ctx.fillRect(FRAME_OUT.x0, FRAME_OUT.y0, FRAME_OUT.x1-FRAME_OUT.x0, FRAME_OUT.y1-FRAME_OUT.y0);
+  } else {
+    ctx.fillStyle = bg; ctx.fillRect(0,0,CW,CH);
+  }
+  strokeBox(ctx, BORDER,    fg);
+  strokeBox(ctx, FRAME_OUT, fg);
+  strokeBox(ctx, FRAME_IN,  fg);
+}
+
+function drawTitle(ctx, label, o, inverted){
+  ctx.fillStyle = inverted ? o.bg : o.fg;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `400 62px ${o.mincho}`;
+  ctx.fillText(label, CW/2, (TITLE_BOX.y0 + TITLE_BOX.y1)/2 + 2);
+}
+
+function drawFace(ctx, card, face, o){
+  const {bg, fg, gothic, mincho, invert} = o;
+  const notes = [];
+
+  const inverted = (face === 'secret') && invert;
+  drawFrame(ctx, o, inverted);
+
+  if (face === 'blank'){
+    drawTitle(ctx, 'Handout', o, inverted);
+    return notes;
+  }
+
+  drawTitle(ctx, 'Handout', o, inverted);
+
+  const bodyW = BODY_RIGHT - BODY_LEFT;
+
+  if (face === 'public'){
+    hRule(ctx, RULE1_Y, fg);
+    vRule(ctx, COL_X, ROW1.y0, ROW1.y1, fg);
+
+    const midY = (ROW1.y0 + ROW1.y1)/2;
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.font = `400 52px ${mincho}`;
+    ctx.fillText('文档', (FRAME_IN.x0 + COL_X)/2, midY);
+
+    const valMax = FRAME_IN.x1 - (COL_X + 36) - 30;
+    const f = fitText(ctx, card.name, valMax, 56, gothic, 500);
+    if (f.shrunk) notes.push({type:'nameShrink'});
+    ctx.textAlign = 'left';
+    ctx.font = `500 ${f.px}px ${gothic}`;
+    ctx.fillText(card.name, COL_X + 36, midY);
+
+    return notes.concat(drawBody(ctx, card.publicBody, BODY_TOP_PUBLIC, BODY_BOTTOM, o, bodyW,o.pubTypo, o.pubTypo.topPad));
+  }
+
+  if (inverted){
+    ctx.fillStyle = fg;
+    ctx.fillRect(FRAME_IN.x0, ROW1.y0, FRAME_IN.x1 - FRAME_IN.x0, ROW1.y1 - ROW1.y0);
+  }
+  hRule(ctx, RULE1_Y, fg);
+  ctx.fillStyle = inverted ? bg : fg;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `400 62px ${mincho}`;
+  ctx.fillText(card.secret.heading, CW/2, (ROW1.y0 + ROW1.y1)/2);
+
+  hRule(ctx, RULE2_Y, fg);
+  vRule(ctx, COL_X, SHOCK_ROW.y0, SHOCK_ROW.y1, fg);
+  const sMid = (SHOCK_ROW.y0 + SHOCK_ROW.y1)/2;
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.font = `400 44px ${mincho}`;
+  ctx.fillText('震惊', (FRAME_IN.x0 + COL_X)/2, sMid);
+
+  const shockMax = FRAME_IN.x1 - (COL_X + 36) - 30;
+  const sf = fitText(ctx, card.secret.shock, shockMax, 44, gothic, 500);
+  ctx.textAlign = 'left';
+  ctx.font = `500 ${sf.px}px ${gothic}`;
+  ctx.fillText(card.secret.shock, COL_X + 36, sMid);
+
+  return notes.concat(drawBody(ctx, card.secret.body, BODY_TOP_SECRET, BODY_BOTTOM, o, bodyW,o.secTypo, o.secTypo.topPad));
+}
+
+function roundRectPath(ctx, x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  if (ctx.roundRect){ ctx.roundRect(x, y, w, h, r); return; }
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y,   x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x,   y+h, r);
+  ctx.arcTo(x,   y+h, x,   y,   r);
+  ctx.arcTo(x,   y,   x+w, y,   r);
+  ctx.closePath();
+}
+
+function drawTracked(ctx, text, x, y, tracking, align){
+  const chars = Array.from(text);
+  let w = -tracking;
+  for (const ch of chars) w += ctx.measureText(ch).width + tracking;
+
+  const saved = ctx.textAlign;
+  ctx.textAlign = 'left';
+  let cx = (align === 'center') ? x - w/2 : x;
+  for (const ch of chars){
+    ctx.fillText(ch, cx, y);
+    cx += ctx.measureText(ch).width + tracking;
+  }
+  ctx.textAlign = saved;
+  return w;
+}
+
+function madMeta(row){
+  return [row.category, row.kind]
+    .filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('　／　');
+}
+
+function withAlpha(hex, a){
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex));
+  if (!m) return hex;
+  return `rgba(${parseInt(m[1],16)},${parseInt(m[2],16)},${parseInt(m[3],16)},${a})`;
+}
+
+function drawSectionLabel(ctx, label, cy, o){
+  const L = MAD.padX, R = CW - MAD.padX;
+  ctx.fillStyle = withAlpha(o.fg, 0.80);
+  ctx.textBaseline = 'middle';
+  ctx.font = `600 ${MAD.secLabelPx}px ${o.gothic}`;
+  const w = drawTracked(ctx, label, L, cy, 6, 'left');
+
+  ctx.strokeStyle = withAlpha(o.fg, 0.40);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(L + w + 22, cy); ctx.lineTo(R, cy); ctx.stroke();
+}
+
+function madRule(ctx, y, o){
+  ctx.strokeStyle = withAlpha(o.fg, 0.40);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(MAD.padX, y); ctx.lineTo(CW - MAD.padX, y); ctx.stroke();
+}
+
+function drawMadShell(ctx, o){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,CW,CH);
+  ctx.fillStyle = o.bg;
+  roundRectPath(ctx, 0, 0, CW, CH, MAD.radius);
+  ctx.fill();
+}
+
+function drawMadnessCover(ctx, o){
+  const {fg, gothic, script} = o;
+  drawMadShell(ctx, o);
+
+  ctx.fillStyle = fg;
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+
+  ctx.font = `500 30px ${gothic}`;
+  drawTracked(ctx, 'MULTI-GENRE HORROR RPG', CW/2, 560, 7, 'center');
+
+  const insaneMax = CW - MAD.padX*2 + 60;
+  let ipx = 260;
+  for (;;){
+    ctx.font = `400 ${ipx}px ${script}`;
+    if (ctx.measureText('INSANE').width <= insaneMax || ipx <= 60) break;
+    ipx -= 4;
+  }
+  ctx.textAlign = 'center';
+  ctx.font = `400 ${ipx}px ${script}`;
+  ctx.fillText('INSANE', CW/2, 810);
+
+  ctx.textAlign = 'left';
+  ctx.font = `500 28px ${gothic}`;
+  drawTracked(ctx, 'InSANe', CW/2, 1078, 11, 'center');
+  ctx.font = `700 42px ${gothic}`;
+  drawTracked(ctx, '狂气卡', CW/2, 1146, 11, 'center');
+  return [];
+}
+
+function drawMadnessCard(ctx, row, o){
+  const {fg, gothic} = o;
+  const notes = [];
+  drawMadShell(ctx, o);
+
+  const L = MAD.padX, R = CW - MAD.padX, W = R - L;
+
+  ctx.fillStyle = withAlpha(fg, 0.72);
+  ctx.textBaseline = 'middle';
+  ctx.font = `600 26px ${gothic}`;
+  drawTracked(ctx, 'inSANe', CW/2, MAD.labelY, 12, 'center');
+  madRule(ctx, MAD.topRuleY, o);
+
+  const meta = madMeta(row);
+
+  const nf = fitText(ctx, row.name, W, MAD.namePx, gothic, 700);
+  if (nf.shrunk) notes.push({type:'nameShrink'});
+
+  let tPx = 0, tLines = [];
+  if (row.trigger){
+    for (const px of MAD_TRIG_PX){
+      tPx = px;
+      ctx.font = `400 ${px}px ${gothic}`;
+      tLines = layoutText(ctx, row.trigger, W, fontKey(px, gothic, 400));
+      if (tLines.length <= 3) break;
+    }
+    if (tLines.length > 3){ tLines = tLines.slice(0, 3); notes.push({type:'triggerOverflow'}); }
+  }
+  const tLh = tPx ? Math.round(tPx * MAD_TRIG_LR) : 0;
+  const hasEffect = !!row.effect;
+
+  let hFixed = MAD.nameH;
+  if (meta) hFixed += MAD.metaGap + MAD.metaH;
+  if (tLines.length) hFixed += MAD.groupGap + MAD.secLabelH + MAD.secLabelGap + tLines.length*tLh;
+  if (hasEffect) hFixed += (tLines.length ? MAD.secGap : MAD.groupGap) + MAD.secLabelH + MAD.secLabelGap;
+
+  const zoneH = MAD.zoneBottom - MAD.zoneTop;
+  let ePx = MAD_BODY_PX[0], eLines = [], eLh = 0;
+  if (hasEffect){
+    const avail = zoneH - hFixed;
+    let maxLines = 1;
+    for (const px of MAD_BODY_PX){
+      ePx = px; eLh = Math.round(px * MAD_BODY_LR);
+      ctx.font = `400 ${px}px ${gothic}`;
+      eLines = layoutText(ctx, row.effect, W, fontKey(px, gothic, 400));
+      maxLines = Math.max(1, Math.floor((avail - px)/eLh) + 1);
+      if (eLines.length <= maxLines) break;
+    }
+    if (ePx < MAD_BODY_PX[0]) notes.push({type:'shrink', size:ePx, px:true});
+    if (eLines.length > maxLines){
+      notes.push({type:'overflow', size:ePx, px:true,
+        chars: eLines.slice(maxLines).join('').length, lines: eLines.length - maxLines});
+      eLines = eLines.slice(0, maxLines);
+    }
+  }
+
+  const hTotal = hFixed + (hasEffect ? eLines.length*eLh : 0);
+  let y = MAD.zoneTop + Math.max(0, (zoneH - hTotal)/2);
+
+  ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${nf.px}px ${gothic}`;
+  ctx.fillText(row.name, L, y + MAD.nameH/2);
+  y += MAD.nameH;
+
+  if (meta){
+    y += MAD.metaGap;
+    ctx.fillStyle = withAlpha(fg, 0.72);
+    ctx.font = `400 ${MAD.metaPx}px ${gothic}`;
+    drawTracked(ctx, meta, L, y + MAD.metaH/2, 3, 'left');
+    y += MAD.metaH;
+  }
+
+  const paragraph = (lines, px, lh) => {
+    ctx.fillStyle = fg; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.font = `400 ${px}px ${gothic}`;
+    lines.forEach((ln, i) => { if (ln) ctx.fillText(ln, L, y + i*lh + (lh - px)/2); });
+    y += lines.length * lh;
+  };
+
+  if (tLines.length){
+    y += MAD.groupGap;
+    drawSectionLabel(ctx, 'TRIGGER', y + MAD.secLabelH/2, o);
+    y += MAD.secLabelH + MAD.secLabelGap;
+    paragraph(tLines, tPx, tLh);
+  }
+
+  if (hasEffect){
+    y += tLines.length ? MAD.secGap : MAD.groupGap;
+    drawSectionLabel(ctx, 'EFFECT', y + MAD.secLabelH/2, o);
+    y += MAD.secLabelH + MAD.secLabelGap;
+    paragraph(eLines, ePx, eLh);
+  }
+
+  madRule(ctx, MAD.footRuleY, o);
+  ctx.fillStyle = withAlpha(fg, 0.72);
+  ctx.textBaseline = 'middle';
+  ctx.font = `400 26px ${gothic}`;
+  drawTracked(ctx, MAD_FOOT[0], CW/2, MAD.footY1, 4, 'center');
+  drawTracked(ctx, MAD_FOOT[1], CW/2, MAD.footY2, 4, 'center');
+  return notes;
+}
+
+function drawBody(ctx, text, top, bottom, o, bodyW, style, topPad){
+  const notes = [];
+  if (!text) return notes;
+
+  const {fg, gothic, sizeMax, sizeMin} = o;
+  const ratio = (style && style.lh) || LINE_RATIO;
+  const fixed = (style && style.size) || null;
+
+  const pad = Math.max(0, Number(topPad) || 0);
+  const topY = top + pad;
+  const usableH = Math.max(0, bottom - topY);
+
+  let chosen = sizeMin;
+  let px = pxOf(sizeMin);
+  let lh = Math.round(px * ratio);
+  let lines = [];
+  let maxLines = 1;
+
+  if (fixed){
+    chosen = fixed;
+    px = pxOf(fixed);
+    lh = Math.round(px * ratio);
+    ctx.font = `400 ${px}px ${gothic}`;
+    lines = layoutText(ctx, text, bodyW, fontKey(px, gothic, 400));
+    maxLines = Math.max(1, Math.floor((usableH - px) / lh) + 1);
+  } else {
+    for (let v = sizeMax; v >= sizeMin; v--){
+      px = pxOf(v); lh = Math.round(px * ratio);
+      const key = fontKey(px, gothic, 400);
+      ctx.font = `400 ${px}px ${gothic}`;
+      lines = layoutText(ctx, text, bodyW, key);
+      maxLines = Math.max(1, Math.floor((usableH - px) / lh) + 1);
+      chosen = v;
+      if (lines.length <= maxLines) break;
+    }
+    if (chosen < sizeMax) notes.push({type:'shrink', size:chosen});
+  }
+
+  let drawn = lines;
+  if (lines.length > maxLines){
+    drawn = lines.slice(0, maxLines);
+    const over = lines.slice(maxLines).join('').length;
+    notes.push({type:'overflow', size:chosen, chars:over,
+      lines:lines.length - maxLines, fixed: !!fixed});
+  }
+
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.font = `400 ${px}px ${gothic}`;
+  for (let i=0;i<drawn.length;i++){
+    if (drawn[i] === '') continue;
+    ctx.fillText(drawn[i], BODY_LEFT, topY + i*lh);
+  }
+  return notes;
+}
+/* ================================================================
+   5. CRC-32 / ZIP
+   ================================================================ */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n=0;n<256;n++){
+    let c = n;
+    for (let k=0;k<8;k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes){
+  let c = 0xFFFFFFFF;
+  for (let i=0;i<bytes.length;i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+const HAS_CS = typeof CompressionStream === 'function';
+async function deflateRaw(bytes){
+  const cs = new CompressionStream('deflate-raw');
+  const stream = new Blob([bytes]).stream().pipeThrough(cs);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function dosTime(d){
+  return ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds()/2) & 31);
+}
+function dosDate(d){
+  const y = Math.max(1980, d.getFullYear());
+  return (((y - 1980) & 127) << 9) | (((d.getMonth()+1) & 15) << 5) | (d.getDate() & 31);
+}
+
+async function buildZip(files, opts = {}){
+  const flags = opts.flags || 0, store = !!opts.store;
+  const now = new Date(), t = dosTime(now), dt = dosDate(now);
+  const parts = [], central = [];
+  let offset = 0;
+
+  for (const f of files){
+    const nameBytes = enc.encode(f.name);
+    const crc = crc32(f.data);
+    let data = f.data, method = 0;
+    if (HAS_CS && !store){
+      try {
+        const z = await deflateRaw(f.data);
+        if (z.length < f.data.length){ data = z; method = 8; }
+      } catch (e){ }
+    }
+
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true);
+    lh.setUint16(4, 20, true); lh.setUint16(6, flags, true);
+    lh.setUint16(8, method, true);
+    lh.setUint16(10, t, true); lh.setUint16(12, dt, true);
+    lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true);
+    lh.setUint32(22, f.data.length, true);
+    lh.setUint16(26, nameBytes.length, true); lh.setUint16(28, 0, true);
+
+    parts.push(new Uint8Array(lh.buffer), nameBytes, data);
+
+    const cd = new DataView(new ArrayBuffer(46));
+    cd.setUint32(0, 0x02014b50, true);
+    cd.setUint16(4, 20, true); cd.setUint16(6, 20, true);
+    cd.setUint16(8, flags, true);
+    cd.setUint16(10, method, true);
+    cd.setUint16(12, t, true); cd.setUint16(14, dt, true);
+    cd.setUint32(16, crc, true);
+    cd.setUint32(20, data.length, true);
+    cd.setUint32(24, f.data.length, true);
+    cd.setUint16(28, nameBytes.length, true);
+    cd.setUint16(30, 0, true); cd.setUint16(32, 0, true);
+    cd.setUint16(34, 0, true); cd.setUint16(36, 0, true);
+    cd.setUint32(38, 0, true);
+    cd.setUint32(42, offset, true);
+
+    central.push(new Uint8Array(cd.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+
+  let cdSize = 0;
+  for (const c of central) cdSize += c.length;
+
+  const eocd = new DataView(new ArrayBuffer(22));
+  eocd.setUint32(0, 0x06054b50, true);
+  eocd.setUint16(4, 0, true); eocd.setUint16(6, 0, true);
+  eocd.setUint16(8, files.length, true); eocd.setUint16(10, files.length, true);
+  eocd.setUint32(12, cdSize, true);
+  eocd.setUint32(16, offset, true);
+  eocd.setUint16(20, 0, true);
+
+  return new Blob([...parts, ...central, new Uint8Array(eocd.buffer)], {type:'application/zip'});
+}
+
+/* ================================================================
+   6. 清单生成
+   ================================================================ */
+function buildDataXml(deckName, cards){
+  const L = [];
+  L.push('<?xml version="1.0" encoding="UTF-8"?>');
+  L.push('<card-stack rotate="0" zindex="0" owner="" isShowTotal="true" location.name="table" location.x="550" location.y="450" posZ="0">');
+  L.push('  <data name="card-stack">');
+  L.push('    <data name="image">');
+  L.push('      <data type="image" name="imageIdentifier"></data>');
+  L.push('    </data>');
+  L.push('    <data name="common">');
+  L.push(`      <data name="name">${xmlEsc(deckName)}</data>`);
+  L.push('    </data>');
+  L.push('    <data name="detail"></data>');
+  L.push('  </data>');
+  L.push('  <node name="cardRoot">');
+  cards.forEach((c, i) => {
+    const x = 550 + (i % 5) * 40;
+    const y = 450 + Math.floor(i / 5) * 40;
+    L.push(`    <card state="0" rotate="0" owner="" zindex="0" location.name="table" location.x="${x}" location.y="${y}" posZ="0">`);
+    L.push('      <data name="card">');
+    L.push('        <data name="image">');
+    L.push('          <data type="image" name="imageIdentifier"></data>');
+    L.push(`          <data type="image" name="front">${c.secretSha}</data>`);
+    L.push(`          <data type="image" name="back">${c.publicSha}</data>`);
+    L.push('        </data>');
+    L.push('        <data name="common">');
+    L.push(`          <data name="name">${xmlEsc(c.cardName)}</data>`);
+    L.push('          <data name="size">2</data>');
+    L.push('        </data>');
+    L.push('        <data name="detail"></data>');
+    L.push('      </data>');
+    L.push('    </card>');
+  });
+  L.push('  </node>');
+  L.push('</card-stack>');
+  return L.join('\n') + '\n';
+}
+
+const CCF_ID_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+function ccfId(){
+  const len = CCF_ID_CHARS.length;
+  const limit = Math.floor(256 / len) * len;
+  let s = '';
+  while (s.length < 20){
+    const b = crypto.getRandomValues(new Uint8Array(32));
+    for (const n of b){
+      if (n >= limit) continue;
+      s += CCF_ID_CHARS[n % len];
+      if (s.length === 20) break;
+    }
+  }
+  return s;
+}
+
+function buildCcfoliaJson(cards, shaList){
+  const entities = {
+    room: {}, items: {}, decks: {}, notes: {}, characters: {}, effects: {}, scenes: {},
+  };
+
+  const covers = new Set(cards.map(c => c.publicSha));
+
+  if (cards.length && covers.size === 1){
+    const items = {};
+    for (const c of cards){
+      items[ccfId()] = {imageUrl: c.secretSha + '.png', memo: c.memo || ''};
+    }
+    entities.decks[ccfId()] = {
+      x: -4, y: -6, z: 99,
+      width: 4, height: 6,
+      coverImageUrl: cards[0].publicSha + '.png',
+      items,
+    };
+  } else {
+    cards.forEach((c, i) => {
+      const col = i % 5, row = Math.floor(i / 5);
+      entities.items[String(i+1)] = {
+        x: col * (4 + 1), y: row * (6 + 1), z: 3, angle: 0,
+        width: 4, height: 6,
+        deckId: null, locked: false, visible: true,
+        closed: true, freezed: false, type: 'object', active: true,
+        memo: c.memo || '',
+        imageUrl: c.secretSha + '.png',
+        coverImageUrl: c.publicSha + '.png',
+        order: i + 1,
+      };
+    });
+  }
+
+  const resources = {};
+  for (const sha of shaList) resources[sha + '.png'] = {type:'image/png'};
+
+  return {meta: {version:'1.1.0'}, entities, resources};
+}
+
+/* ================================================================
+   7. 状态与 UI
+   ================================================================ */
+const state = {
+  mode: 'ho',
+  decks: [],
+  images: new Map(),
+  urls: new Map(),
+  msgs: [],
+  googleOK: false,
+};
+const allCards = () => state.decks.flatMap(d => d.cards);
+
+function renderMsgs(){
+  const box = $('#msgs'), empty = $('#msgEmpty'), cnt = $('#msgCount');
+  box.innerHTML = '';
+  if (!state.msgs.length){
+    empty.style.display = ''; cnt.hidden = true; return;
+  }
+  empty.style.display = 'none';
+  cnt.hidden = false; cnt.textContent = `${state.msgs.length} 条`;
+  const rank = {error:0, warn:1, info:2, ok:3};
+  const sorted = state.msgs.slice().sort((a,b) => (rank[a.level]??9) - (rank[b.level]??9));
+  for (const m of sorted){
+    const el = document.createElement('div');
+    el.className = 'msg ' + m.level;
+    el.innerHTML = `<span class="dot"></span><span class="body">${m.k ? `<span class="k">${escapeHtml(m.k)}</span>` : ''}${escapeHtml(m.msg)}</span>`;
+    box.appendChild(el);
+  }
+}
+function escapeHtml(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function pushMsg(level, k, msg){ state.msgs.push({level, k, msg}); }
+
+function renderPreview(){
+  const host = $('#pvGrid'), empty = $('#pvEmpty'), cnt = $('#pvCount');
+  host.innerHTML = '';
+  const total = allCards().length;
+  if (!total){
+    empty.style.display = ''; cnt.hidden = true; return;
+  }
+  empty.style.display = 'none';
+  cnt.hidden = false;
+  cnt.textContent = state.decks.length > 1
+    ? `${state.decks.length} 文档卡牌 / ${total} 张` : `${total} 张`;
+
+  const isMad = state.mode === 'madness';
+  const startFace = isMad ? 'secret' : 'public';
+  const faceLabel = face => isMad
+    ? (face === 'secret' ? '卡面' : '卡背')
+    : (face === 'public' ? '正' : '背');
+
+  for (const deck of state.decks){
+    let grid;
+    if (state.decks.length > 1){
+      const g = document.createElement('div');
+      g.className = 'deck-group';
+      g.innerHTML = `<h3>${escapeHtml(deck.name)}<span class="n">${deck.cards.length} 张</span></h3>
+                     <div class="pv-grid"></div>`;
+      host.appendChild(g);
+      grid = g.querySelector('.pv-grid');
+    } else {
+      grid = document.createElement('div');
+      grid.className = 'pv-grid';
+      host.appendChild(grid);
+    }
+
+    deck.cards.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'pv';
+
+      const badges = [];
+      if (c.notes.some(n => n.type === 'shrink')) badges.push('<span class="badge shrink">缩小</span>');
+      if (c.notes.some(n => n.type === 'overflow' || n.type === 'triggerOverflow'))
+        badges.push('<span class="badge over">超出</span>');
+
+      const shaOf = f => state.urls.get(f === 'public' ? c.publicSha : c.secretSha);
+      el.innerHTML = `
+        <div class="frame" tabindex="0" role="button" aria-label="切换卡牌面">
+          <img src="${shaOf(startFace)}" alt="">
+          <span class="face">${faceLabel(startFace)}</span>
+          <span class="badges">${badges.join('')}</span>
+        </div>
+        <div class="nm" title="${escapeHtml(c.name)}">${i+1}. ${escapeHtml(c.name)}</div>
+        <div class="dl">
+          <a download="${i+1}_${sanitizeAttr(c.name)}_正.png" href="${state.urls.get(c.publicSha)}">正面 PNG</a>
+          <a download="${i+1}_${sanitizeAttr(c.name)}_背.png" href="${state.urls.get(c.secretSha)}">背面 PNG</a>
+        </div>`;
+
+      const frame = el.querySelector('.frame');
+      let showing = startFace;
+      const toggle = () => {
+        showing = showing === 'public' ? 'secret' : 'public';
+        frame.querySelector('img').src = shaOf(showing);
+        frame.querySelector('.face').textContent = faceLabel(showing);
+      };
+      frame.addEventListener('click', toggle);
+      frame.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); toggle(); }
+      });
+      grid.appendChild(el);
+    });
+  }
+}
+function sanitizeAttr(s){
+  return String(s).replace(/[\\\/:*?"<>|\u0000-\u001f]/g,'_').replace(/"/g,'');
+}
+
+function setProgress(on, done, total, label){
+  const p = $('#prog');
+  p.classList.toggle('on', !!on);
+  if (!on) return;
+  const pct = total ? Math.round(done/total*100) : 0;
+  $('#progBar').style.width = pct + '%';
+  $('#progTxt').textContent = label || `${done} / ${total}`;
+}
+
+/* ================================================================
+   8. 生成主体
+   ================================================================ */
+let busy = false;
+
+async function storeFace(canvas){
+  const bytes = await canvasBytes(canvas);
+  const sha = await sha256hex(bytes);
+  if (!state.images.has(sha)){
+    state.images.set(sha, bytes);
+    state.urls.set(sha, URL.createObjectURL(new Blob([bytes], {type:'image/png'})));
+  }
+  return sha;
+}
+
+function hoMemo(c){
+  const parts = [c.name];
+  if (c.publicBody) parts.push(c.publicBody);
+  if (c.secret){
+    parts.push(`${c.secret.heading}　震惊：${c.secret.shock}`);
+    if (c.secret.body) parts.push(c.secret.body);
+  }
+  return parts.join('\n\n');
+}
+
+function madnessMemo(row){
+  const meta = madMeta(row);
+  const parts = [meta ? `${row.name}\n${meta}` : row.name];
+  if (row.trigger) parts.push(row.trigger);
+  if (row.effect)  parts.push(row.effect);
+  return parts.join('\n\n');
+}
+
+function reportNotes(cardName, notes){
+  const sizeLabel = n => n.px ? `${n.size}px` : `指标值 ${n.size}`;
+  for (const n of notes){
+    const where = n.face ? `（${n.face}）` : '';
+    if (n.type === 'overflow'){
+      const head = n.fixed ? `字号已固定为指标值 ${n.size}` : `${sizeLabel(n)} 时`;
+      pushMsg('warn', `${cardName}${where}`,
+        `${head}正文仍无法放入框内。约有 ${n.chars} 个字符（${n.lines} 行）未绘制。可调小字号或增大可排区域。`);
+    } else if (n.type === 'nameShrink'){
+      pushMsg('warn', `${cardName}${where}`, '名称无法放入框内，已缩小绘制。');
+    } else if (n.type === 'triggerOverflow'){
+      pushMsg('warn', `${cardName}${where}`, '触发无法放入框内，超出部分的行未绘制。');
+    }
+  }
+}
+
+async function generate(){
+  if (busy) return;
+  busy = true;
+  $('#btnGen').disabled = true;
+  $('#outArea').querySelectorAll('button').forEach(b => b.disabled = true);
+
+  try {
+    for (const u of state.urls.values()) URL.revokeObjectURL(u);
+    state.decks = []; state.images = new Map(); state.urls = new Map(); state.msgs = [];
+
+    if (!state.googleOK && (isGoogleChoice($('#fontBody')) || isGoogleChoice($('#fontHead')))){
+      pushMsg('info', '字体', '无法连接 Google Fonts，将使用系统字体。');
+    }
+    if (!HAS_CS){
+      pushMsg('info', 'zip', '当前环境无法使用 CompressionStream，将以无压缩（store）方式创建 zip。');
+    }
+
+    const o = readOptions();
+    const canvas = document.createElement('canvas');
+    canvas.width = CW; canvas.height = CH;
+    const ctx = canvas.getContext('2d', {alpha:true});
+
+    if (state.mode === 'ho') await generateHo(ctx, canvas, o);
+    else                     await generateMadness(ctx, canvas, o);
+
+    const cards = allCards();
+    if (cards.length){
+      const shrunk = cards.filter(c => c.notes.some(n => n.type === 'shrink')).length;
+      if (shrunk) pushMsg('info', '自动缩小', `${shrunk} 张卡牌的正文已自动缩小。`);
+      pushMsg('ok', '完成',
+        `${state.decks.length > 1 ? `文档卡牌 ${state.decks.length} 个 / ` : ''}卡牌 ${cards.length} 张 / 图像 ${state.images.size} 张，已生成。`);
+    }
+    renderPreview();
+    renderOutputs();
+    renderMsgs();
+    if (allCards().length) renderPaper();
+  } catch (e){
+    console.error(e);
+    pushMsg('error', '生成', String(e && e.message || e));
+    renderMsgs();
+  } finally {
+    setProgress(false);
+    $('#btnGen').disabled = false;
+    busy = false;
+  }
+}
+
+async function generateHo(ctx, canvas, o){
+  const {cards, msgs} = parseSource($('#src').value);
+  state.msgs = state.msgs.concat(msgs);
+  if (!cards.length) return;
+
+  await ensureFonts(o);
+  const deck = {name: $('#deckName').value.trim() || '文档卡牌', cards: []};
+  state.decks = [deck];
+
+  setProgress(true, 0, cards.length, `正在绘制 0 / ${cards.length} 张…`);
+  for (let i=0;i<cards.length;i++){
+    const c = cards[i];
+    const notes = [];
+
+    const nPub = drawFace(ctx, c, 'public', o);
+    const publicSha = await storeFace(canvas);
+    for (const n of nPub) notes.push({...n, face:'正'});
+
+    const nSec = drawFace(ctx, c, c.secret ? 'secret' : 'blank', o);
+    const secretSha = await storeFace(canvas);
+    for (const n of nSec) notes.push({...n, face:'背'});
+
+    deck.cards.push({
+      name: c.name, cardName: `${c.name} 的【秘密】`,
+      memo: hoMemo(c), publicSha, secretSha, notes,
+    });
+    reportNotes(c.name, notes);
+
+    setProgress(true, i+1, cards.length, `正在绘制 ${i+1} / ${cards.length} 张…`);
+    if (i % 2 === 1) await sleep(0);
+  }
+}
+
+async function generateMadness(ctx, canvas, o){
+  const {decks, msgs} = parseMadnessList($('#src').value);
+  state.msgs = state.msgs.concat(msgs);
+  if (!decks.length) return;
+
+  await ensureFonts(o);
+
+  drawMadnessCover(ctx, o);
+  const coverSha = await storeFace(canvas);
+
+  const total = decks.reduce((n, d) => n + d.rows.length, 0);
+  state.decks = decks.map(d => ({name: d.name, cards: []}));
+
+  let done = 0;
+  setProgress(true, 0, total, `正在绘制 0 / ${total} 张…`);
+  for (let di = 0; di < decks.length; di++){
+    const rows = decks[di].rows, out = state.decks[di];
+    for (const row of rows){
+      const notes = drawMadnessCard(ctx, row, o).map(n => ({...n, face:'卡面'}));
+      const secretSha = await storeFace(canvas);
+      out.cards.push({
+        name: row.name, cardName: row.name,
+        memo: madnessMemo(row), publicSha: coverSha, secretSha, notes,
+      });
+      reportNotes(row.name, notes);
+
+      done++;
+      setProgress(true, done, total, `正在绘制 ${done} / ${total} 张…（${decks[di].name}）`);
+      if (done % 2 === 0) await sleep(0);
+    }
+  }
+}
+
+function canvasBytes(canvas){
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(async b => {
+      if (!b) return reject(new Error('PNG 生成失败。'));
+      resolve(new Uint8Array(await b.arrayBuffer()));
+    }, 'image/png');
+  });
+}
+
+function readOptions(){
+  const bg = normHex($('#bgHex').value, '#FFFFFF');
+  const fg = normHex($('#fgHex').value, '#000000');
+  let sizeMax = parseInt($('#sizeMax').value, 10); if (!Number.isFinite(sizeMax)) sizeMax = 12;
+  let sizeMin = parseInt($('#sizeMin').value, 10); if (!Number.isFinite(sizeMin)) sizeMin = 9;
+  if (sizeMin > sizeMax) sizeMin = sizeMax;
+  return {
+    bg, fg,
+    gothic: stackOf($('#fontBody'),   GF_BODY),
+    mincho: stackOf($('#fontHead'),   GF_HEAD),
+    script: stackOf($('#fontScript'), GF_SCRIPT),
+    sizeMax, sizeMin,
+    invert: $('#invert').checked,
+    pubTypo: {size: readSizeSel($('#pubSize')), lh: readLh($('#pubLh')),
+              topPad: readTopPad($('#pubTopPad'))},
+    secTypo: {size: readSizeSel($('#secSize')), lh: readLh($('#secLh')),
+              topPad: readTopPad($('#secTopPad'))},
+  };
+}
+function readSizeSel(sel){
+  const v = sel && sel.value;
+  if (!v || v === 'auto') return null;
+  const n = parseInt(v, 10);
+  return Number.isFinite(n) ? n : null;
+}
+function readLh(el){
+  let v = el ? parseFloat(el.value) : NaN;
+  if (!Number.isFinite(v)) v = LINE_RATIO;
+  return Math.min(3, Math.max(1, v));
+}
+function readTopPad(el){
+  let v = el ? parseFloat(el.value) : NaN;
+  if (!Number.isFinite(v)) v = 0;
+  return Math.min(600, Math.max(0, Math.round(v)));
+}
+function stackOf(sel, list){
+  const item = list.find(x => x.v === sel.value) || list[0];
+  const fallback = list.find(x => !x.google) || list[0];
+  if (item.google && !state.googleOK) return fallback.stack;
+  return item.stack;
+}
+function isGoogleChoice(sel){
+  const all = GF_BODY.concat(GF_HEAD, GF_SCRIPT);
+  const item = all.find(x => x.v === sel.value);
+  return !!(item && item.google);
+}
+
+async function ensureFonts(o){
+  if (!document.fonts) return;
+  const stacks = state.mode === 'madness' ? [o.gothic, o.script] : [o.gothic, o.mincho];
+  const targets = [];
+  for (const stack of stacks){
+    const first = /^"([^"]+)"/.exec(stack);
+    if (first) targets.push(first[1]);
+  }
+  try {
+    const probe = '秘密文档震惊啊这国我你HandoutINSANE0';
+    await Promise.all(targets.flatMap(f => [
+      document.fonts.load(`400 70px "${f}"`, probe),
+      document.fonts.load(`500 70px "${f}"`, probe),
+      document.fonts.load(`700 70px "${f}"`, probe),
+    ]));
+    await document.fonts.ready;
+  } catch (e){ }
+  _wCache.clear();
+}
+
+/* ================================================================
+   9. 下载
+   ================================================================ */
+function download(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+async function makeDeckZip(deck){
+  const shaList = [], seen = new Set();
+  for (const c of deck.cards){
+    for (const s of [c.publicSha, c.secretSha]){
+      if (!seen.has(s)){ seen.add(s); shaList.push(s); }
+    }
+  }
+  const xmlBytes  = enc.encode(buildDataXml(deck.name, deck.cards));
+  const jsonText  = JSON.stringify(buildCcfoliaJson(deck.cards, shaList));
+  const jsonBytes = enc.encode(jsonText);
+  const token     = '0.' + await sha256hex(jsonBytes);
+
+  const files = [
+    {name:'data.xml',    data:xmlBytes},
+    {name:'__data.json', data:jsonBytes},
+    {name:'.token',      data:enc.encode(token)},
+    ...shaList.map(sha => ({name: sha + '.png', data: state.images.get(sha)})),
+  ];
+  return {blob: await buildZip(files), images: shaList.length};
+}
+
+function syncHoDeckName(){
+  if (state.mode === 'ho' && state.decks[0]) state.decks[0].name = $('#deckName').value.trim() || '文档卡牌';
+}
+
+function combinedDeck(){
+  return {
+    name: $('#deckName').value.trim() || (state.mode === 'madness' ? '狂气' : '文档卡牌'),
+    cards: allCards(),
+  };
+}
+
+async function withBusyOutputs(label, fn){
+  const btns = [...$('#outArea').querySelectorAll('button')];
+  btns.forEach(b => b.disabled = true);
+  try {
+    setProgress(true, 0, 1, label);
+    await fn();
+  } catch (e){
+    console.error(e);
+    pushMsg('error', '输出', String(e && e.message || e));
+    renderMsgs();
+  } finally {
+    setProgress(false);
+    btns.forEach(b => b.disabled = false);
+  }
+}
+
+async function downloadDeck(deck){
+  await withBusyOutputs(`正在创建「${deck.name}」的 zip…`, async () => {
+    syncHoDeckName();
+    const {blob, images} = await makeDeckZip(deck);
+    download(blob, `${safeFileName(deck.name)}_${stamp()}.zip`);
+    state.msgs = state.msgs.filter(m => m.k !== 'zip 输出');
+    pushMsg('ok', 'zip 输出',
+      `${deck.name}：已导出 ${deck.cards.length} 张 / ${images} 张图像 / ${(blob.size/1024/1024).toFixed(2)} MB。`);
+    renderMsgs();
+  });
+}
+
+async function downloadPngs(){
+  await withBusyOutputs('正在打包 PNG…', async () => {
+    syncHoDeckName();
+    const multi = state.decks.length > 1;
+    const files = [], used = new Set();
+    for (const deck of state.decks){
+      const prefix = multi ? `${safeFileName(deck.name)}_` : '';
+      deck.cards.forEach((c, i) => {
+        const base = `${prefix}${String(i+1).padStart(2,'0')}_${safeFileName(c.name)}`;
+        for (const [sha, suffix] of [[c.publicSha,'正'],[c.secretSha,'背']]){
+          let name = `${base}_${suffix}.png`, n = 2;
+          while (used.has(name)) name = `${base}_${suffix}_${n++}.png`;
+          used.add(name);
+          files.push({name, data: state.images.get(sha)});
+        }
+      });
+    }
+    const blob = await buildZip(files, {flags:0x0800});
+    const label = multi ? (state.mode === 'madness' ? '狂气卡' : '卡牌')
+                        : safeFileName(state.decks[0].name);
+    download(blob, `${label}_PNG_${stamp()}.zip`);
+  });
+}
+
+function renderOutputs(){
+  const host = $('#outArea');
+  host.innerHTML = '';
+  const cards = allCards();
+
+  if (!cards.length){
+    host.innerHTML = '<div class="empty">生成卡牌后，下载按钮会显示在这里。</div>';
+  } else {
+    const mkBtn = (cls, label, fn) => {
+      const b = document.createElement('button');
+      b.className = cls; b.textContent = label;
+      b.addEventListener('click', fn);
+      return b;
+    };
+
+    const bar = document.createElement('div');
+    bar.className = 'btn-row';
+    bar.appendChild(mkBtn('btn-primary',
+      state.decks.length > 1 ? `合并为一个文档卡牌的 zip（${cards.length} 张）` : '下载 zip',
+      () => downloadDeck(combinedDeck())));
+    bar.appendChild(mkBtn('btn-secondary', '批量保存 PNG', downloadPngs));
+    host.appendChild(bar);
+
+    if (state.decks.length > 1){
+      const cap = document.createElement('p');
+      cap.className = 'hint';
+      cap.style.margin = 'var(--s-lg) 0 var(--s-xs)';
+      cap.textContent = '如需按种类分开使用，可从这里单独导出。';
+      host.appendChild(cap);
+
+      const list = document.createElement('div');
+      list.className = 'out-list';
+      for (const d of state.decks){
+        const row = document.createElement('div');
+        row.className = 'out-row';
+        row.innerHTML = `<span class="t">${escapeHtml(d.name)}</span><span class="c">${d.cards.length} 张</span>`;
+        row.appendChild(mkBtn('btn-utility', 'zip', () => downloadDeck(d)));
+        list.appendChild(row);
+      }
+      host.appendChild(list);
+    }
+  }
+
+  // 打印排版区可见性
+  const pc = $('#printCard');
+  if (pc) pc.hidden = !cards.length;
+  if (!cards.length){
+    paperState.pages = [];
+    const pv = $('#paperPrev'); if (pv) pv.innerHTML = '';
+    const pe = $('#paperEmpty'); if (pe){ pe.style.display = ''; pe.textContent = '生成卡牌后，可在这里排版打印。'; }
+    const cnt = $('#paperCount'); if (cnt) cnt.hidden = true;
+    const b1 = $('#btnPaperPng'); if (b1) b1.disabled = true;
+    const b2 = $('#btnPaperPdf'); if (b2) b2.disabled = true;
+  }
+}
+
+/* ================================================================
+   10. 接线
+   ================================================================ */
+function fillFontSelects(){
+  const sets = [
+    [$('#fontBody'),   GF_BODY,   'sys'],
+    [$('#fontHead'),   GF_HEAD,   'sys'],
+    [$('#fontScript'), GF_SCRIPT, 'gv'],
+  ];
+  for (const [sel, list, def] of sets){
+    sel.innerHTML = '';
+    for (const it of list){
+      const op = document.createElement('option');
+      op.value = it.v;
+      op.textContent = it.label + (it.google ? '（Google Fonts）' : '');
+      if (it.google) op.disabled = true;
+      sel.appendChild(op);
+    }
+    sel.value = def;
+  }
+}
+function fillSizeSelects(){
+  for (const sel of [$('#pubSize'), $('#secSize')]){
+    sel.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = 'auto';
+    auto.textContent = '自动（按框缩小）';
+    sel.appendChild(auto);
+    for (let v = 20; v >= 6; v--){
+      const op = document.createElement('option');
+      op.value = String(v);
+      op.textContent = `指标值 ${v}`;
+      sel.appendChild(op);
+    }
+    sel.value = 'auto';
+  }
+}
+function enableGoogleOptions(){
+  for (const sel of [$('#fontBody'), $('#fontHead'), $('#fontScript')]){
+    for (const op of sel.options) op.disabled = false;
+  }
+}
+
+function probeGoogleFonts(){
+  return new Promise(resolve => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = GF_URL;
+    let done = false;
+    const finish = ok => { if (done) return; done = true; resolve(ok); };
+    link.onload  = () => finish(true);
+    link.onerror = () => finish(false);
+    document.head.appendChild(link);
+    setTimeout(() => {
+      if (done) return;
+      let usable = false;
+      try {
+        usable = document.fonts && document.fonts.check('400 16px "Great Vibes"');
+      } catch (e){ usable = false; }
+      finish(usable);
+    }, 6000);
+  });
+}
+
+function bindColor(pick, hexInput, fallback){
+  pick.addEventListener('input', () => { hexInput.value = pick.value.toUpperCase(); });
+  hexInput.addEventListener('change', () => {
+    const v = normHex(hexInput.value, fallback);
+    hexInput.value = v; pick.value = v;
+  });
+}
+
+async function readTextFile(file){
+  const buf = await file.arrayBuffer();
+  return new TextDecoder('utf-8').decode(buf);
+}
+
+const PALETTE = {
+  ho:      {bg:'#FFFFFF', fg:'#000000'},
+  madness: {bg:'#22242A', fg:'#E93562'},
+};
+const MODES = {
+  ho: {
+    heroLead: '只需用纯文本写下调查对象和【秘密】。即可绘制卡牌图像，并生成一个可导入 CCFOLIA 和 烏冬 任一方的 zip。所有处理均在浏览器内完成，数据不会发送到外部。',
+    dropTitle: '拖入文本文件',
+    dropSub: '.txt / .md ・ UTF-8 ・ 1 个文件对应 1 个文档卡牌',
+    accept: '.txt,.md,text/plain,text/markdown',
+    deckName: '文档卡牌',
+    deckHint: '用于 烏冬 的文档卡牌名和 zip 文件名。CCFOLIA 侧没有存放位置，因此不会反映。',
+    srcLabel: '文本（可直接粘贴・编辑）',
+    pvHint: '点击卡牌可切换正面（对象名）与背面（秘密）。',
+    hint: '只有行首与 <code>[文档]</code> / <code>[秘密]</code> 一致的行才是块起始行。'
+        + '<code>[文档]</code> 的参数仅为对象名。<code>[秘密]</code> 在第一个 <code>/</code> 处'
+        + '分为「标题」和「震惊」（默认 <code>秘密</code> / <code>无</code>）。'
+        + '<code>[秘密]</code> 可省略，此时背面为无字白板。',
+    outNote: '生成的 zip <strong>可直接导入 CCFOLIA 和 烏冬 双方</strong>。'
+           + '由于二者都会忽略对方的文件，因此将双方数据放入了同一个 zip。',
+  },
+  madness: {
+    heroLead: '以「/」分隔的文本读取基本规则书的【狂气】列表，批量绘制卡牌。文档卡牌按「种类」列分组，各自成为独立的 zip。所有处理均在浏览器内完成。',
+    dropTitle: '拖入文本文件',
+    dropSub: '.txt / .md ・ UTF-8 ・ 以「/」分隔 ・ 第 1 行为表头',
+    accept: '.txt,.md,.tsv,text/plain,text/markdown',
+    deckName: '狂气',
+    deckHint: '所有卡牌合并为一个文档卡牌时的名称。若按种类分开导出，文档卡牌名则为「种类」列的值。',
+    srcLabel: '文本（可直接粘贴・编辑）',
+    pvHint: '默认显示内容（名称・触发・效果）。点击后切换为所有卡牌通用的「狂气」面。',
+    hint: '第 1 行表头需要 <code>名称</code> / <code>触发</code> / <code>效果</code> / <code>类别</code> / <code>种类</code> 列，'
+        + '各列用 <code>/</code> 分隔（也兼容制表符，列顺序不限。除 <code>名称</code> 和 <code>效果</code> 外均可缺失）。'
+        + '全角 <code>／</code> 与半角 <code>/</code> 请勿混用。'
+        + '若效果里含有 <code>/</code>，多出的片段会自动合并回效果列（并给出警告）。'
+        + '按 <code>种类</code> 的值分组文档卡牌，zip 也会分开。'
+        + '背面为所有卡牌通用的「狂气」面。',
+    outNote: '生成的 zip <strong>可直接导入 CCFOLIA 和 烏冬 双方</strong>。'
+           + '狂气卡的背面为所有卡牌通用，因此在<strong>任一工具中都会合并为一个文档卡牌</strong>'
+           + '（CCFOLIA 的 deck / 烏冬 的 card-stack）。',
+  },
+};
+
+const colorByMode = {
+  ho:      {...PALETTE.ho},
+  madness: {...PALETTE.madness},
+};
+
+function setMode(mode){
+  if (busy) return;
+
+  const hasSrc = $('#src').value.trim() !== '';
+  if (hasSrc && mode !== state.mode){
+    const ok = window.confirm('切换模式会清空当前输入与生成结果，继续？');
+    if (!ok) return;
+  }
+
+  if (state.mode){
+    colorByMode[state.mode] = {
+      bg: normHex($('#bgHex').value, PALETTE[state.mode].bg),
+      fg: normHex($('#fgHex').value, PALETTE[state.mode].fg),
+    };
+  }
+
+  state.mode = mode;
+  const m = MODES[mode];
+
+  for (const b of $('#segMode').querySelectorAll('button')){
+    b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+  }
+  $('#heroLead').textContent  = m.heroLead;
+  $('#dropTitle').textContent = m.dropTitle;
+  $('#dropSub').textContent   = m.dropSub;
+  $('#file').setAttribute('accept', m.accept);
+  $('#srcLabel').textContent  = m.srcLabel;
+  $('#srcHint').innerHTML     = m.hint;
+  $('#pvHint').textContent    = m.pvHint;
+  $('#outNoteText').innerHTML = m.outNote;
+  $('#src').placeholder       = mode === 'ho' ? PLACEHOLDER_HO : PLACEHOLDER_MAD;
+  $('#deckName').value        = m.deckName;
+  $('#deckHint').textContent  = m.deckHint;
+  $('#fontHeadField').hidden  = (mode !== 'ho');
+  $('#fontScriptField').hidden= (mode === 'ho');
+  $('#hoSizeFields').hidden   = (mode !== 'ho');
+  $('#madSizeNote').hidden    = (mode === 'ho');
+
+  const c = colorByMode[mode] || PALETTE[mode];
+  $('#bgHex').value = c.bg; $('#bgPick').value = c.bg;
+  $('#fgHex').value = c.fg; $('#fgPick').value = c.fg;
+
+  $('#src').value = '';
+  for (const u of state.urls.values()) URL.revokeObjectURL(u);
+  state.decks = []; state.images = new Map(); state.urls = new Map(); state.msgs = [];
+  renderPreview(); renderOutputs(); renderMsgs();
+}
+
+function init(){
+  fillFontSelects();
+  fillSizeSelects();
+  bindColor($('#bgPick'), $('#bgHex'), '#FFFFFF');
+  bindColor($('#fgPick'), $('#fgHex'), '#000000');
+
+  for (const b of $('#segMode').querySelectorAll('button')){
+    b.addEventListener('click', () => setMode(b.dataset.mode));
+  }
+  $('#btnSample').addEventListener('click', () => {
+    $('#src').value = state.mode === 'ho' ? SAMPLE : SAMPLE_MAD;
+  });
+  $('#btnPick').addEventListener('click', () => $('#file').click());
+  $('#file').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0];
+    if (f){ $('#src').value = await readTextFile(f); }
+    e.target.value = '';
+  });
+
+  const drop = $('#drop');
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.add('over');
+  }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => {
+    e.preventDefault(); drop.classList.remove('over');
+  }));
+  drop.addEventListener('drop', async e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) $('#src').value = await readTextFile(f);
+  });
+  ['dragover','drop'].forEach(ev => document.addEventListener(ev, e => e.preventDefault()));
+
+  $('#btnGen').addEventListener('click', generate);
+
+  setMode('ho');
+
+  probeGoogleFonts().then(ok => {
+    state.googleOK = ok;
+    if (ok){
+      enableGoogleOptions();
+      $('#genHint').textContent = '可使用 Google Fonts，可选择字体。';
+    } else {
+      $('#genHint').textContent = '离线状态，使用系统字体。';
+    }
+  });
+
+  // ---- 打印排版 ----
+  const refreshPrint = () => {
+    if (allCards().length) renderPaper();
+  };
+  $('#btnPaper').addEventListener('click', () => {
+    if (!allCards().length){ pushMsg('warn', '打印排版', '请先生成卡牌。'); renderMsgs(); return; }
+    renderPaper();
+  });
+  $('#btnPaperPng').addEventListener('click', downloadPaperPngs);
+  $('#btnPaperPdf').addEventListener('click', downloadPaperPdf);
+  ['#paperSize','#paperOrient','#cardW','#paperMargin','#cardGap','#cropMark']
+    .forEach(sel => $(sel).addEventListener('change', refreshPrint));
+}
+
+/* ================================================================
+   11. 打印排版（A4 / A3）
+   ================================================================ */
+
+const PAPER_MM = {a4:{w:210,h:297}, a3:{w:297,h:420}};
+const DPI = 300;
+const MM_PER_INCH = 25.4;
+const pxPerMm = DPI / MM_PER_INCH;
+
+const paperState = {
+  pages: [],
+  cols: 0, rows: 0, perPage: 0,
+};
+
+function readPaperOpts(){
+  const size = $('#paperSize').value;
+  const orient = $('#paperOrient').value;
+  const base = PAPER_MM[size];
+  const pw = orient === 'landscape' ? base.h : base.w;
+  const ph = orient === 'landscape' ? base.w : base.h;
+  return {
+    pw, ph,
+    orient,
+    cardW: Math.max(10, parseFloat($('#cardW').value) || 63),
+    margin: Math.max(0, parseFloat($('#paperMargin').value) || 0),
+    gap: Math.max(0, parseFloat($('#cardGap').value) || 0),
+    crop: $('#cropMark').value === '1',
+  };
+}
+
+function printFaces(){
+  const out = [];
+  for (const deck of state.decks){
+    for (const c of deck.cards){
+      const front = state.mode === 'madness' ? c.secretSha : c.publicSha;
+      const back  = state.mode === 'madness' ? c.publicSha : c.secretSha;
+      out.push({deck: deck.name, name: c.name, front, back});
+    }
+  }
+  return out;
+}
+
+function computeGrid(o){
+  const usableW = o.pw - o.margin * 2;
+  const usableH = o.ph - o.margin * 2;
+  const cardH = o.cardW * 1.5;
+  const cols = Math.max(1, Math.floor((usableW + o.gap) / (o.cardW + o.gap)));
+  const rows = Math.max(1, Math.floor((usableH + o.gap) / (cardH + o.gap)));
+  return {cols, rows, perPage: cols * rows, cardH, usableW, usableH};
+}
+
+function placeCard(ctx, img, x, y, w, h, o){
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.08)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
+  ctx.drawImage(img, x, y, w, h);
+  ctx.restore();
+
+  if (!o.crop) return;
+  const m = 2 * pxPerMm;
+  const len = 4 * pxPerMm;
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+  ctx.lineWidth = 1;
+  const seg = (x0,y0,x1,y1) => { ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); };
+  seg(x-m-len, y, x-m, y); seg(x, y-m-len, x, y-m);
+  seg(x+w+m, y, x+w+m+len, y); seg(x+w, y-m-len, x+w, y-m);
+  seg(x-m-len, y+h, x-m, y+h); seg(x, y+h+m, x, y+h+m+len);
+  seg(x+w+m, y+h, x+w+m+len, y+h); seg(x+w, y+h+m, x+w, y+h+m+len);
+}
+
+async function buildPaperPages(){
+  const opts = readPaperOpts();
+  const faces = printFaces();
+  if (!faces.length) throw new Error('还没有卡牌可排版。');
+
+  const {cols, rows, perPage} = computeGrid(opts);
+  paperState.cols = cols; paperState.rows = rows; paperState.perPage = perPage;
+
+  const imgs = new Map();
+  const load = sha => new Promise((res, rej) => {
+    if (imgs.has(sha)) return res(imgs.get(sha));
+    const im = new Image();
+    im.onload = () => { imgs.set(sha, im); res(im); };
+    im.onerror = rej;
+    im.src = state.urls.get(sha);
+  });
+  const needed = new Set();
+  for (const f of faces){ needed.add(f.front); needed.add(f.back); }
+  await Promise.all([...needed].map(load));
+
+  const seq = [];
+  for (const f of faces){
+    seq.push({sha:f.front, deck:f.deck});
+    seq.push({sha:f.back,  deck:f.deck});
+  }
+
+  const pages = [];
+  const pageW = Math.round(opts.pw * pxPerMm);
+  const pageH = Math.round(opts.ph * pxPerMm);
+  const cardW = opts.cardW * pxPerMm;
+  const cardH = opts.cardW * 1.5 * pxPerMm;
+  const marginPx = opts.margin * pxPerMm;
+  const gapPx = opts.gap * pxPerMm;
+
+  const totalPages = Math.ceil(seq.length / perPage);
+  for (let p = 0; p < totalPages; p++){
+    const canvas = document.createElement('canvas');
+    canvas.width = pageW; canvas.height = pageH;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, pageW, pageH);
+
+    const start = p * perPage;
+    const slice = seq.slice(start, start + perPage);
+    for (let i = 0; i < slice.length; i++){
+      const col = i % cols, row = Math.floor(i / cols);
+      const x = marginPx + col * (cardW + gapPx);
+      const y = marginPx + row * (cardH + gapPx);
+      placeCard(ctx, imgs.get(slice[i].sha), x, y, cardW, cardH, opts);
+    }
+    pages.push({canvas, count: slice.length, index: p + 1, total: totalPages});
+  }
+
+  paperState.pages = pages;
+  return {pages, opts, cols, rows, perPage};
+}
+
+async function renderPaper(){
+  const host = $('#paperPrev'), empty = $('#paperEmpty'), cnt = $('#paperCount');
+  host.innerHTML = '';
+  try {
+    const {pages, opts, cols, rows, perPage} = await buildPaperPages();
+
+    empty.style.display = 'none';
+    cnt.hidden = false;
+    cnt.textContent = `${pages.length} 页 / 每页 ${cols}×${rows}（${perPage} 张）`;
+    $('#btnPaperPng').disabled = false;
+    $('#btnPaperPdf').disabled = false;
+    $('#printCard').hidden = false;
+
+    for (const pg of pages){
+      const wrap = document.createElement('div');
+      wrap.className = 'pv-paper';
+      const img = document.createElement('img');
+      img.alt = `第 ${pg.index} 页`;
+      img.src = pg.canvas.toDataURL('image/png');
+      wrap.appendChild(img);
+
+      const note = document.createElement('div');
+      note.className = 'paper-note';
+      note.textContent = `第 ${pg.index} / ${pg.total} 页 ・ ${pg.count} 张 ・ ${opts.pw}×${opts.ph}mm ${opts.orient === 'landscape' ? '横向' : '纵向'}`;
+      wrap.appendChild(note);
+      host.appendChild(wrap);
+    }
+    pushMsg('ok', '打印排版', `已排版 ${pages.length} 页，每页最多 ${perPage} 张。`);
+  } catch (e){
+    console.error(e);
+    empty.style.display = '';
+    empty.textContent = String(e && e.message || e);
+    pushMsg('error', '打印排版', String(e && e.message || e));
+    renderMsgs();
+  }
+}
+
+async function downloadPaperPngs(){
+  if (!paperState.pages.length) return;
+  await withBusyOutputs('正在打包排版 PNG…', async () => {
+    const files = [];
+    for (const pg of paperState.pages){
+      const bytes = await canvasBytes(pg.canvas);
+      files.push({name: `page_${String(pg.index).padStart(2,'0')}.png`, data: bytes});
+    }
+    const blob = await buildZip(files);
+    download(blob, `打印排版_${stamp()}.zip`);
+  });
+}
+
+async function downloadPaperPdf(){
+  if (!paperState.pages.length) return;
+  await withBusyOutputs('正在生成 PDF…', async () => {
+    const opts = readPaperOpts();
+    const pdf = buildSimplePdf(paperState.pages, opts);
+    download(new Blob([pdf], {type:'application/pdf'}), `打印排版_${stamp()}.pdf`);
+  });
+}
+
+function buildSimplePdf(pages, opts){
+  const te = new TextEncoder();
+  const wPt = opts.pw * 72 / 25.4;
+  const hPt = opts.ph * 72 / 25.4;
+
+  const jpegs = pages.map(pg => {
+    const dataUrl = pg.canvas.toDataURL('image/jpeg', 0.92);
+    const b64 = dataUrl.split(',')[1];
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
+    return {bytes: arr, w: pg.canvas.width, h: pg.canvas.height};
+  });
+
+  const objs = [];
+  const push = o => { objs.push(o); return objs.length; };
+
+  const catalogId = push(null);
+  const pagesId = push(null);
+
+  const pageIds = [];
+  const pageRefs = [];
+
+  for (const j of jpegs){
+    const imgId = push(null);
+    const contentId = push(null);
+    const pageId = push(null);
+    pageIds.push(pageId);
+    pageRefs.push({imgId, contentId, pageId});
+    objs[imgId-1] = {type:'img', bytes:j.bytes, w:j.w, h:j.h, name:`Im${imgId}`};
+    objs[contentId-1] = {type:'stream', text:`q ${wPt.toFixed(2)} 0 0 ${hPt.toFixed(2)} 0 0 cm /Im${imgId} Do Q`};
+    objs[pageId-1] = {type:'page', contentId, imgId, wPt, hPt};
+  }
+
+  objs[catalogId-1] = {type:'catalog', pagesId};
+  objs[pagesId-1] = {type:'pages', pageIds};
+
+  const chunks = [];
+  const offsets = [0];
+  let pos = 0;
+  const writeStr = s => { const b = te.encode(s); chunks.push(b); pos += b.length; };
+  const writeBytes = b => { chunks.push(b); pos += b.length; };
+
+  writeStr('%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n');
+
+  for (let i=0;i<objs.length;i++){
+    offsets.push(pos);
+    const id = i+1;
+    const o = objs[i];
+    if (o.type === 'catalog'){
+      writeStr(`${id} 0 obj\n<< /Type /Catalog /Pages ${o.pagesId} 0 R >>\nendobj\n`);
+    } else if (o.type === 'pages'){
+      const kids = o.pageIds.map(p => `${p} 0 R`).join(' ');
+      writeStr(`${id} 0 obj\n<< /Type /Pages /Kids [${kids}] /Count ${o.pageIds.length} >>\nendobj\n`);
+    } else if (o.type === 'page'){
+      writeStr(`${id} 0 obj\n<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${o.wPt.toFixed(2)} ${o.hPt.toFixed(2)}] /Contents ${o.contentId} 0 R /Resources << /XObject << /Im${o.imgId} ${o.imgId} 0 R >> >> >>\nendobj\n`);
+    } else if (o.type === 'stream'){
+      const tb = te.encode(o.text);
+      writeStr(`${id} 0 obj\n<< /Length ${tb.length} >>\nstream\n`);
+      writeBytes(tb);
+      writeStr('\nendstream\nendobj\n');
+    } else if (o.type === 'img'){
+      writeStr(`${id} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${o.w} /Height ${o.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${o.bytes.length} >>\nstream\n`);
+      writeBytes(o.bytes);
+      writeStr('\nendstream\nendobj\n');
+    }
+  }
+
+  const xrefStart = pos;
+  writeStr(`xref\n0 ${objs.length+1}\n`);
+  writeStr('0000000000 65535 f \n');
+  for (let i=1;i<=objs.length;i++){
+    writeStr(String(offsets[i]).padStart(10,'0') + ' 00000 n \n');
+  }
+  writeStr(`trailer\n<< /Size ${objs.length+1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF\n`);
+
+  let total = 0;
+  for (const c of chunks) total += c.length;
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of chunks){ out.set(c, off); off += c.length; }
+  return out;
+}
+
+init();
+</script>
+</body>
+</html>
